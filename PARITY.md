@@ -13,6 +13,7 @@ These are policy choices, not claims that the PHP package has an exploitable vul
 
 - A fields request always requires an allowlist, even if `allowed_fields` was never called. Omitting `fields` still returns the subject's normal projection. The allowlist alone does not redact sensitive columns.
 - The SQLite adapter validates identifiers using a restricted ASCII grammar. Raw SQL and driver-specific identifier quoting are not accepted as field, sort or relationship names. Trusted extensions build typed expressions, and values remain bound parameters.
+- Partial, begins-with and ends-with filters escape `%`, `_` and `\` in request values, so these characters match literally rather than becoming SQL wildcard patterns.
 - The query-string parser rejects malformed brackets, nesting beyond 32 segments and explicit indexes above 10,000. PHP deployments may use different parser limits. HTTP adapters must also limit request size and parameter count.
 - Relationships, polymorphic targets and scope functions come from trusted application definitions. Request values cannot select function names, raw SQL or arbitrary target tables. No shell or source-code evaluation is used.
 - Ordered comparisons against null and invalid pagination values return errors instead of generating ambiguous SQL or overflowing offsets.

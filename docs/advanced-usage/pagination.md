@@ -7,13 +7,14 @@ Use `paginate(per_page, page)` to paginate results:
 
 ```rust
 use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "");
 
-fn users(database: &dyn RelationalDatabase) -> Result<Page> {
-    QueryBuilder::new(database, ModelSchema::new("users"), QueryBuilderRequest::default())
-        .allowed_filters(["name", "email"])
-        .default_sort("id")
-        .paginate(25, 2)
-}
+let users = QueryBuilder::new(&database, user, request)
+    .paginate(25, 1)?;
+# assert_eq!(users.total, 7);
+# assert_eq!(fixture::ids(&users.data), [1, 2, 3, 4, 5, 6, 42]);
+# Ok::<(), Error>(())
 ```
 
 The page contains `data`, `total`, `per_page`, `current_page` and `last_page`. Both arguments must be positive. Use a stable sort when paginating.
@@ -24,16 +25,15 @@ The page's `query` field contains the original request parameters. Keep those pa
 
 ```rust
 use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "filter[name]=John");
 
-fn users(database: &dyn RelationalDatabase) -> Result<Page> {
-    let request = QueryBuilderRequest::from_query("filter[name]=John")?;
-    let page = QueryBuilder::new(database, ModelSchema::new("users"), request)
-        .allowed_filters(["name", "email"])
-        .default_sort("id")
-        .paginate(25, 1)?;
-    assert_eq!(page.query["filter"]["name"], "John");
-    Ok(page)
-}
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_filters(["name", "email"])
+    .paginate(25, 1)?;
+# assert_eq!(users.query["filter"]["name"], "John");
+# assert_eq!(fixture::ids(&users.data), [1, 42]);
+# Ok::<(), Error>(())
 ```
 
 The application chooses its URLs and page parameter names.

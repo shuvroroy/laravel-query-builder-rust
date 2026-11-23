@@ -12,15 +12,7 @@ spatie-query-builder = { path = "../laravel-query-builder-rust" }
 
 The package is not published on crates.io. Its database contracts and test runtime are included in `framework/`; no sibling checkout is required.
 
-Pass a `Config` to the builder using `.config(config)`. You can also register `QueryBuilderServiceProvider` with your application to merge defaults into the `query-builder` configuration namespace. Existing application settings are kept:
-
-```rust
-use spatie_query_builder::{Config, Result};
-
-fn configuration(runtime: &dyn spatie_laravel_contracts::Runtime) -> Result<Config> {
-    Config::from_runtime(runtime.config())
-}
-```
+Pass a `Config` to the builder using `.config(config)`. You can also register `QueryBuilderServiceProvider` with your application to merge defaults into the `query-builder` configuration namespace. Existing application settings are kept.
 
 These are the default settings:
 
@@ -52,7 +44,7 @@ let config = Config {
     convert_relation_table_name_strategy: None,
     convert_field_names_to_snake_case: false,
 };
-assert_eq!(serde_json::to_value(config)?, serde_json::to_value(Config::default())?);
+# assert_eq!(serde_json::to_value(config)?, serde_json::to_value(Config::default())?);
 # Ok::<(), serde_json::Error>(())
 ```
 

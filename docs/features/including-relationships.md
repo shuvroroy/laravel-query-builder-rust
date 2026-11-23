@@ -3,7 +3,8 @@ title: Including relationships
 weight: 3
 ---
 
-The `include` query parameter loads relationships or relation counts on the resulting models. All includes must be explicitly allowed using `allowed_includes()`. This method takes relationship names or `AllowedInclude` instances.
+The `include` query parameter will load any declared relation or relation count on the resulting models.
+All includes must be explicitly allowed using `allowed_includes()`. This method takes relationship names or `AllowedInclude` instances as arguments.
 
 Nested array values in `include` are ignored while valid sibling includes are still loaded. Unsupported values do not bypass validation of the remaining include names.
 
@@ -11,25 +12,33 @@ Nested array values in `include` are ignored while valid sibling includes are st
 
 ```rust
 use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=posts");
 
-fn users(database: &dyn RelationalDatabase) -> Result<Vec<Attributes>> {
-    let users = ModelSchema::new("users")
-        .relation("posts", Relation::many(ModelSchema::new("posts"), "id", "user_id"));
-
-    // GET /users?include=posts
-    QueryBuilder::new(database, users, QueryBuilderRequest::from_query("include=posts")?)
-        .allowed_includes(["posts"])
-        .get()
-}
+// GET /users?include=posts
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes(["posts"])
+    .get()?;
+# assert_eq!(users[0]["posts"].as_array().unwrap().len(), 2);
+# assert_eq!(users[2]["posts"], json!([]));
+# Ok::<(), Error>(())
 ```
 
-Every user will have their posts loaded. Load multiple relationships by separating them with a comma:
+You can load multiple relationships by separating them with a comma:
 
-```text
-GET /users?include=posts,permissions
+```rust
+use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=posts,permissions");
+
+// GET /users?include=posts,permissions
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes(["posts", "permissions"])
+    .get()?;
+# assert_eq!(users[0]["posts"].as_array().unwrap().len(), 2);
+# assert_eq!(users[0]["permissions"][0]["name"], "createPosts");
+# Ok::<(), Error>(())
 ```
-
-Declare both relationships on the schema and use `allowed_includes(["posts", "permissions"])`.
 
 ## Default includes
 
@@ -37,79 +46,99 @@ There is no default-includes method in this package. Load relationships that sho
 
 ## Disallowed includes
 
-Trying to include a relationship that has not been allowed returns `Error::NotAllowed` with kind `includes`. The error contains the allowed includes for reference.
+When trying to include relationships that have not been allowed using `allowed_includes()` an `Error::NotAllowed` with kind `includes` will be returned. Its error message contains the allowed includes for reference.
 
 Set `Config::disable_invalid_include_query_exception` to `true` to ignore unknown includes instead.
 
 ## Nested relationships
 
-Load nested relationships using dot-notation:
+You can load nested relationships using the dot `.` notation:
 
 ```rust
 use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=posts.comments,permissions");
 
-fn users(database: &dyn RelationalDatabase) -> Result<Vec<Attributes>> {
-    let posts = ModelSchema::new("posts")
-        .relation("comments", Relation::many(ModelSchema::new("comments"), "id", "post_id"));
-    let users = ModelSchema::new("users")
-        .relation("posts", Relation::many(posts, "id", "user_id"));
-
-    // GET /users?include=posts.comments
-    QueryBuilder::new(database, users,
-        QueryBuilderRequest::from_query("include=posts.comments")?)
-        .allowed_includes(["posts.comments"])
-        .get()
-}
+// GET /users?include=posts.comments,permissions
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes(["posts.comments", "permissions"])
+    .get()?;
+# assert_eq!(users[0]["posts"][0]["comments"][0]["body"], "Great");
+# assert_eq!(users[0]["permissions"][0]["name"], "createPosts");
+# Ok::<(), Error>(())
 ```
 
-This loads users, their posts and the comments on those posts. Each level loads in batches, not once per parent. Repeated and overlapping paths merge.
+This loads users, their posts, the comments on those posts and permissions.
 
 ## Including related model count
 
-Allowing a relationship name as a string also allows its `Count` and `Exists` variants. To allow only a count, use `AllowedInclude::count()`:
+Every allowed string include will automatically allow requesting its related model count using a `Count` suffix. On top of that it's also possible to specifically allow requesting and querying the related model count (and not include the entire relationship).
 
 ```rust
-use spatie_query_builder::AllowedInclude;
+use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=postsCount,friendsCount");
 
 // GET /users?include=postsCount,friendsCount
-let includes = [
-    AllowedInclude::from("posts"),
-    AllowedInclude::count("friendsCount"),
-];
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes([
+        AllowedInclude::from("posts"),
+        AllowedInclude::count("friendsCount"),
+    ]);
+# let users = users.get()?;
+# assert_eq!((users[0]["posts_count"].clone(), users[0]["friends_count"].clone()), (json!(2), json!(1)));
+# assert_eq!(users[2]["posts_count"], 0);
+# Ok::<(), Error>(())
 ```
 
 Each user will contain `posts_count` and `friends_count`. An explicit `AllowedInclude::relationship("posts")` allows only the relationship, without the automatic variants.
 
 ## Including related model exists
 
-Use the `Exists` suffix to request whether a relationship has any records. To allow only this check, use `AllowedInclude::exists()`:
+Every allowed string include will automatically allow requesting its related model exists using a `Exists` suffix. On top of that it's also possible to specifically allow requesting and querying the related model exists (and not include the entire relationship).
 
 ```rust
-use spatie_query_builder::AllowedInclude;
+use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=postsExists,friendsExists");
 
 // GET /users?include=postsExists,friendsExists
-let includes = [
-    AllowedInclude::from("posts"),
-    AllowedInclude::exists("friendsExists"),
-];
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes([
+        AllowedInclude::from("posts"),
+        AllowedInclude::exists("friendsExists"),
+    ]);
+# let users = users.get()?;
+# assert_eq!(users[0]["posts_exists"], true);
+# assert_eq!(users[0]["friends_exists"], true);
+# assert_eq!(users[1]["friends_exists"], false);
+# Ok::<(), Error>(())
 ```
 
 Each user will contain boolean `posts_exists` and `friends_exists` values.
 
 ## Including aggregate values (min, max, sum, avg)
 
-Include aggregate values for related models using `AllowedInclude::min()`, `max()`, `sum()` and `avg()`.
+You can include aggregate values for related models using `AllowedInclude::min()`, `AllowedInclude::max()`, `AllowedInclude::sum()`, and `AllowedInclude::avg()`.
 
-Unlike count and exists includes, these require both a relationship name and a column. Define them explicitly:
+Unlike `count` and `exists` includes, aggregate includes require you to specify both the relationship name and the column to aggregate. This means they cannot be auto-generated from strings and must be defined explicitly.
 
 ```rust
-use spatie_query_builder::AllowedInclude;
+use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=postsViewsSum,postsViewsAvg");
 
 // GET /users?include=postsViewsSum,postsViewsAvg
-let includes = [
-    AllowedInclude::sum("postsViewsSum", "posts", "views"),
-    AllowedInclude::avg("postsViewsAvg", "posts", "views"),
-];
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes([
+        AllowedInclude::sum("postsViewsSum", "posts", "views"),
+        AllowedInclude::avg("postsViewsAvg", "posts", "views"),
+    ])
+    .get()?;
+# assert_eq!(users[0]["posts_sum_views"], 40);
+# assert_eq!(users[0]["posts_avg_views"], 20.0);
+# assert_eq!(users[2]["posts_sum_views"], Value::Null);
+# Ok::<(), Error>(())
 ```
 
 Each user will contain `posts_sum_views` and `posts_avg_views`. All four aggregate types work the same way:
@@ -117,114 +146,195 @@ Each user will contain `posts_sum_views` and `posts_avg_views`. All four aggrega
 ```rust
 use spatie_query_builder::AllowedInclude;
 
-let includes = [
-    AllowedInclude::min("postsViewsMin", "posts", "views"),
-    AllowedInclude::max("postsViewsMax", "posts", "views"),
-    AllowedInclude::sum("postsViewsSum", "posts", "views"),
-    AllowedInclude::avg("postsViewsAvg", "posts", "views"),
-];
+AllowedInclude::min("postsViewsMin", "posts", "views");
+AllowedInclude::max("postsViewsMax", "posts", "views");
+AllowedInclude::sum("postsViewsSum", "posts", "views");
+AllowedInclude::avg("postsViewsAvg", "posts", "views");
+# use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=postsViewsMin,postsViewsMax,postsViewsSum,postsViewsAvg");
+# let users = QueryBuilder::new(&database, user, request).allowed_includes([AllowedInclude::min("postsViewsMin", "posts", "views"), AllowedInclude::max("postsViewsMax", "posts", "views"), AllowedInclude::sum("postsViewsSum", "posts", "views"), AllowedInclude::avg("postsViewsAvg", "posts", "views")]).get()?;
+# assert_eq!((&users[0]["posts_min_views"], &users[0]["posts_max_views"], &users[0]["posts_sum_views"], &users[0]["posts_avg_views"]), (&json!(10), &json!(30), &json!(40), &json!(20.0)));
+# Ok::<(), Error>(())
 ```
 
-Attribute names follow `{relation}_{function}_{column}`, such as `posts_sum_views`. Customize include suffixes through `Config::suffixes`.
+The resulting attribute names follow the convention: `{relation}_{function}_{column}` (e.g. `posts_sum_views`).
 
-Aggregates work on one, many, through, pivot and polymorphic relationships. For indirect targets, declare a through relationship rather than a dotted aggregate path. Empty sets return zero for counts, false for existence, and null for min, max, sum and avg.
+The suffixes used for matching include names can be customized in the `Config` using the `suffixes` map.
 
 ## Constraining aggregate includes
 
-All aggregate includes accept a constraint closure. Use it to filter which related models enter the calculation:
+All aggregate includes (`count`, `exists`, `min`, `max`, `sum`, `avg`) accept an optional constraint closure. This allows you to filter which related models are included in the aggregate calculation.
+
+```rust
+use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=publishedPostsCount,publishedPostsViewsSum");
+
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes([
+        AllowedInclude::count("publishedPostsCount").internal_name("posts")
+            .constrained(|query| {
+                query.where_equal("published", true);
+                Ok(())
+            }),
+        AllowedInclude::sum("publishedPostsViewsSum", "posts", "views")
+            .constrained(|query| {
+                query.where_equal("published", true);
+                Ok(())
+            }),
+    ])
+    .get()?;
+# assert_eq!(users[0]["posts_count"], 1);
+# assert_eq!(users[0]["posts_sum_views"], 10);
+# Ok::<(), Error>(())
+```
+
+The constraint closure receives a `Select` instance, allowing you to add any query conditions. This works the same way for all aggregate types:
 
 ```rust
 use spatie_query_builder::AllowedInclude;
 
-let includes = [
-    AllowedInclude::count("publishedPostsCount").internal_name("posts")
-        .constrained(|query| {
-            query.where_equal("published", true);
-            Ok(())
-        }),
-    AllowedInclude::sum("publishedPostsViewsSum", "posts", "views")
-        .constrained(|query| {
-            query.where_equal("published", true);
-            Ok(())
-        }),
-];
+AllowedInclude::count("name").internal_name("relation").constrained(|query| {
+    query.where_equal("active", true);
+    Ok(())
+});
+AllowedInclude::exists("name").internal_name("relation").constrained(|query| {
+    query.where_equal("active", true);
+    Ok(())
+});
+AllowedInclude::min("name", "relation", "column").constrained(|query| {
+    query.where_equal("active", true);
+    Ok(())
+});
+AllowedInclude::max("name", "relation", "column").constrained(|query| {
+    query.where_equal("active", true);
+    Ok(())
+});
+AllowedInclude::sum("name", "relation", "column").constrained(|query| {
+    query.where_equal("active", true);
+    Ok(())
+});
+AllowedInclude::avg("name", "relation", "column").constrained(|query| {
+    query.where_equal("active", true);
+    Ok(())
+});
 ```
-
-The closure receives the related query. The same `.constrained()` method works for count, exists, min, max, sum and avg.
 
 ## Include aliases
 
-Use an alias for a friendlier relationship name. For example, a `userProfile` relationship might be neater as `profile`:
+It can be useful to specify an alias for an include to enable friendly relationship names. For example, your users table might have a `userProfile` relationship, which might be neater just specified as `profile`. Using aliases you can specify a new, shorter name for this include:
 
 ```rust
-use spatie_query_builder::AllowedInclude;
+use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=profile");
 
 // GET /users?include=profile
-let profile = AllowedInclude::relationship("profile").internal_name("userProfile");
+let users = QueryBuilder::new(&database, user, request)
+    .allowed_includes([AllowedInclude::relationship("profile").internal_name("userProfile")])
+    .get()?;
+# assert_eq!(users[0]["userProfile"]["bio"], "Hello");
+# assert!(!users[0].contains_key("profile"));
+# Ok::<(), Error>(())
 ```
 
 This loads `userProfile`. The alias changes the accepted request name, not the relationship's output key.
 
 ## Custom includes
 
-Use `AllowedInclude::custom()` for a reusable custom include. Implement `Include` to receive the root query and include name. For example, to add the sum of comment votes to posts:
+You can specify custom includes using the `AllowedInclude::custom()` method. Custom includes are instances of types that implement the `Include` trait. The `apply` method will receive the current query builder instance and the include name. This way you can build any query your heart desires.
+
+For example:
 
 ```rust
 use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, post, request) = fixture::setup("posts", "include=comments_sum_votes");
 
-struct CommentsVotes;
+struct AggregateInclude {
+    column: String,
+    function: Aggregate,
+}
 
-impl Include for CommentsVotes {
-    fn apply(&self, query: &mut Select, _: &str) -> Result<()> {
-        let mut comments = Select::new("comments");
-        comments.columns.push((
-            Expression::Aggregate(Aggregate::Sum,
-                Some(Box::new(Expression::column("comments.votes")))),
-            "".into(),
+impl Include for AggregateInclude {
+    fn apply(&self, query: &mut Select, relations: &str) -> Result<()> {
+        let mut related = Select::new(relations);
+        related.columns.push((
+            Expression::Aggregate(self.function,
+                Some(Box::new(Expression::column(related.qualify(&self.column))))),
+            "aggregate".into(),
         ));
-        comments.predicates.push(Predicate::Compare(
-            Expression::column("comments.post_id"),
+        related.predicates.push(Predicate::Compare(
+            Expression::column(related.qualify("post_id")),
             Comparison::Equal,
             Expression::column(query.qualify("id")),
         ));
         if query.columns.is_empty() {
             query.columns.push((Expression::All(query.alias.clone()), "".into()));
         }
-        query.columns.push((Expression::Subquery(Box::new(comments)),
-            "comments_sum_votes".into()));
+        let function = match self.function {
+            Aggregate::Count => "count",
+            Aggregate::Min => "min",
+            Aggregate::Max => "max",
+            Aggregate::Sum => "sum",
+            Aggregate::Avg => "avg",
+        };
+        query.columns.push((Expression::Subquery(Box::new(related)),
+            format!("{relations}_{function}_{}", self.column)));
         Ok(())
     }
 }
 
 // GET /posts?include=comments_sum_votes
-let votes = AllowedInclude::custom("comments_sum_votes", CommentsVotes);
+let posts = QueryBuilder::new(&database, post, request)
+    .allowed_includes([AllowedInclude::custom("comments_sum_votes", AggregateInclude {
+        column: "votes".into(),
+        function: Aggregate::Sum,
+    }).internal_name("comments")])
+    .get()?;
+# assert_eq!(posts[0]["comments_sum_votes"], 8);
+# assert_eq!(posts[1]["comments_sum_votes"], Value::Null);
+# Ok::<(), Error>(())
 ```
 
 For ordinary aggregates, prefer the built-in aggregate includes above.
 
 ## Callback includes
 
-For a small custom include, use a callback to add constraints to the related query:
+If you want to define a tiny custom include, you can use a callback include. Using `AllowedInclude::callback` you can specify a closure that will be executed when the include is requested.
+
+You can modify the `Select` object to add your own query constraints.
+
+For example:
 
 ```rust
 use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
+# let (database, user, request) = fixture::setup("users", "include=latest_post");
 
-let latest_post = AllowedInclude::callback("latest_post", |query| {
-    query.order.push((Expression::column(query.qualify("id")), Direction::Descending));
-    query.limit = Some(1);
-    Ok(())
-}).internal_name("posts");
+let user_query = QueryBuilder::new(&database, user, request)
+    .allowed_includes([AllowedInclude::callback("latest_post", |query| {
+        query.order.push((Expression::column(query.qualify("id")), Direction::Descending));
+        query.limit = Some(1);
+        Ok(())
+    }).internal_name("posts")]);
+# let users = user_query.get()?;
+# assert_eq!(users[0]["posts"].as_array().unwrap().len(), 1);
+# assert_eq!(users[0]["posts"][0]["id"], 2);
+# assert_eq!(users[1]["posts"][0]["id"], 3);
+# Ok::<(), Error>(())
 ```
 
-This loads each user's latest post. Limits and offsets apply per parent in the database query. Parent keys are split into batches within the database's binding limit.
+This loads each user's latest post.
 
 ## Selecting included fields
 
-Select only some fields using [`allowed_fields`](selecting-fields.md).
+You can select only some fields to be included using the [`allowed_fields` method on the query builder](selecting-fields.md).
 
 ## Include casing
 
-Relationship names are passed from the request directly. `/users?include=blog-posts` requests the `blog-posts` relationship; `/users?include=blogPosts` requests `blogPosts`. Declare those names on the schema or use aliases.
+Relation/include names will be passed from request URL to the query directly. This means `/users?include=blog-posts` will try to load `blog-posts` relationship and `/users?include=blogPosts` will try to load the `blogPosts` relationship.
 
 ## Eloquent API resources
 
