@@ -39,7 +39,7 @@ Implement `RelationalDatabase::{select,count,select_batched}` to use another bac
 
 Pagination runs count and select separately, without an implicit transaction. Supply a transaction-scoped adapter for a consistent snapshot during writes. Count ignores root ordering, limit and offset while preserving joins and distinct projections.
 
-SQLite is the verified backend. Other SQL dialects, concurrent HTTP integration, macOS and Windows have not been verified. The current contracts are synchronous, and the supplied model persistence API generates integer IDs. Related query keys can be strings or integers. These are adapter boundaries, not Rust language limitations.
+SQLite is the verified backend. CI checks both the package and bundled framework on Linux, macOS and Windows. Other SQL dialects and concurrent HTTP integration have not been verified. The current contracts are synchronous, and the supplied model persistence API generates integer IDs. Related query keys can be strings or integers. These are adapter boundaries, not Rust language limitations.
 
 ## Compatibility checks
 
