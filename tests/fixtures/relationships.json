@@ -1,0 +1,1640 @@
+{
+    "tables": {
+        "owners": {
+            "columns": {
+                "manager_id": "integer",
+                "score": "integer",
+                "deleted_at": "text"
+            },
+            "rows": [
+                {
+                    "id": 1,
+                    "manager_id": null,
+                    "score": 10,
+                    "deleted_at": null
+                },
+                {
+                    "id": 2,
+                    "manager_id": 1,
+                    "score": 30,
+                    "deleted_at": null
+                },
+                {
+                    "id": 3,
+                    "manager_id": 1,
+                    "score": 90,
+                    "deleted_at": "2026-01-01"
+                },
+                {
+                    "id": 4,
+                    "manager_id": 2,
+                    "score": -2,
+                    "deleted_at": null
+                }
+            ]
+        },
+        "children": {
+            "columns": {
+                "owner_id": "integer",
+                "score": "integer",
+                "deleted_at": "text"
+            },
+            "rows": [
+                {
+                    "id": 1,
+                    "owner_id": 1,
+                    "score": 3,
+                    "deleted_at": null
+                },
+                {
+                    "id": 2,
+                    "owner_id": 1,
+                    "score": 9,
+                    "deleted_at": null
+                },
+                {
+                    "id": 3,
+                    "owner_id": 2,
+                    "score": -5,
+                    "deleted_at": null
+                },
+                {
+                    "id": 4,
+                    "owner_id": 4,
+                    "score": 99,
+                    "deleted_at": "2026-01-01"
+                }
+            ]
+        },
+        "leaves": {
+            "columns": {
+                "child_id": "integer",
+                "score": "integer"
+            },
+            "rows": [
+                {
+                    "id": 1,
+                    "child_id": 1,
+                    "score": 2
+                },
+                {
+                    "id": 2,
+                    "child_id": 1,
+                    "score": 8
+                },
+                {
+                    "id": 3,
+                    "child_id": 2,
+                    "score": 21
+                },
+                {
+                    "id": 4,
+                    "child_id": 4,
+                    "score": 100
+                }
+            ]
+        },
+        "badges": {
+            "columns": {
+                "owner_type": "text",
+                "owner_id": "integer",
+                "score": "integer"
+            },
+            "rows": [
+                {
+                    "id": 1,
+                    "owner_type": "owner",
+                    "owner_id": 1,
+                    "score": 11
+                },
+                {
+                    "id": 2,
+                    "owner_type": "owner",
+                    "owner_id": 1,
+                    "score": 4
+                },
+                {
+                    "id": 3,
+                    "owner_type": "child",
+                    "owner_id": 1,
+                    "score": 1000
+                },
+                {
+                    "id": 4,
+                    "owner_type": "owner",
+                    "owner_id": 2,
+                    "score": -3
+                }
+            ]
+        },
+        "labels": {
+            "columns": {
+                "score": "integer",
+                "deleted_at": "text"
+            },
+            "rows": [
+                {
+                    "id": 1,
+                    "score": 6,
+                    "deleted_at": null
+                },
+                {
+                    "id": 2,
+                    "score": 13,
+                    "deleted_at": null
+                },
+                {
+                    "id": 3,
+                    "score": 80,
+                    "deleted_at": "2026-01-01"
+                },
+                {
+                    "id": 4,
+                    "score": 0,
+                    "deleted_at": null
+                }
+            ]
+        },
+        "label_owner": {
+            "columns": {
+                "owner_id": "integer",
+                "label_id": "integer",
+                "owner_type": "text"
+            },
+            "rows": [
+                {
+                    "id": 1,
+                    "owner_id": 1,
+                    "label_id": 1,
+                    "owner_type": "owner"
+                },
+                {
+                    "id": 2,
+                    "owner_id": 1,
+                    "label_id": 2,
+                    "owner_type": "owner"
+                },
+                {
+                    "id": 3,
+                    "owner_id": 2,
+                    "label_id": 1,
+                    "owner_type": "owner"
+                },
+                {
+                    "id": 4,
+                    "owner_id": 1,
+                    "label_id": 3,
+                    "owner_type": "owner"
+                },
+                {
+                    "id": 5,
+                    "owner_id": 1,
+                    "label_id": 2,
+                    "owner_type": "child"
+                }
+            ]
+        }
+    },
+    "aggregates": [
+        {
+            "table": "owners",
+            "relation": "children",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "children_count": 2,
+                    "children_exists": true,
+                    "children_min_score": 3,
+                    "children_max_score": 9,
+                    "children_sum_score": 12,
+                    "children_avg_score": 6.0
+                },
+                {
+                    "id": 2,
+                    "children_count": 1,
+                    "children_exists": true,
+                    "children_min_score": -5,
+                    "children_max_score": -5,
+                    "children_sum_score": -5,
+                    "children_avg_score": -5.0
+                },
+                {
+                    "id": 4,
+                    "children_count": 0,
+                    "children_exists": false,
+                    "children_min_score": null,
+                    "children_max_score": null,
+                    "children_sum_score": null,
+                    "children_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "children",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "children_count": 1,
+                    "children_exists": true,
+                    "children_min_score": 9,
+                    "children_max_score": 9,
+                    "children_sum_score": 9,
+                    "children_avg_score": 9.0
+                },
+                {
+                    "id": 2,
+                    "children_count": 0,
+                    "children_exists": false,
+                    "children_min_score": null,
+                    "children_max_score": null,
+                    "children_sum_score": null,
+                    "children_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "children_count": 0,
+                    "children_exists": false,
+                    "children_min_score": null,
+                    "children_max_score": null,
+                    "children_sum_score": null,
+                    "children_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "firstChild",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "first_child_count": 2,
+                    "first_child_exists": true,
+                    "first_child_min_score": 3,
+                    "first_child_max_score": 9,
+                    "first_child_sum_score": 12,
+                    "first_child_avg_score": 6.0
+                },
+                {
+                    "id": 2,
+                    "first_child_count": 1,
+                    "first_child_exists": true,
+                    "first_child_min_score": -5,
+                    "first_child_max_score": -5,
+                    "first_child_sum_score": -5,
+                    "first_child_avg_score": -5.0
+                },
+                {
+                    "id": 4,
+                    "first_child_count": 0,
+                    "first_child_exists": false,
+                    "first_child_min_score": null,
+                    "first_child_max_score": null,
+                    "first_child_sum_score": null,
+                    "first_child_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "firstChild",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "first_child_count": 1,
+                    "first_child_exists": true,
+                    "first_child_min_score": 9,
+                    "first_child_max_score": 9,
+                    "first_child_sum_score": 9,
+                    "first_child_avg_score": 9.0
+                },
+                {
+                    "id": 2,
+                    "first_child_count": 0,
+                    "first_child_exists": false,
+                    "first_child_min_score": null,
+                    "first_child_max_score": null,
+                    "first_child_sum_score": null,
+                    "first_child_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "first_child_count": 0,
+                    "first_child_exists": false,
+                    "first_child_min_score": null,
+                    "first_child_max_score": null,
+                    "first_child_sum_score": null,
+                    "first_child_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "manager",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "manager_count": 0,
+                    "manager_exists": false,
+                    "manager_min_score": null,
+                    "manager_max_score": null,
+                    "manager_sum_score": null,
+                    "manager_avg_score": null
+                },
+                {
+                    "id": 2,
+                    "manager_count": 1,
+                    "manager_exists": true,
+                    "manager_min_score": 10,
+                    "manager_max_score": 10,
+                    "manager_sum_score": 10,
+                    "manager_avg_score": 10.0
+                },
+                {
+                    "id": 4,
+                    "manager_count": 1,
+                    "manager_exists": true,
+                    "manager_min_score": 30,
+                    "manager_max_score": 30,
+                    "manager_sum_score": 30,
+                    "manager_avg_score": 30.0
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "manager",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "manager_count": 0,
+                    "manager_exists": false,
+                    "manager_min_score": null,
+                    "manager_max_score": null,
+                    "manager_sum_score": null,
+                    "manager_avg_score": null
+                },
+                {
+                    "id": 2,
+                    "manager_count": 1,
+                    "manager_exists": true,
+                    "manager_min_score": 10,
+                    "manager_max_score": 10,
+                    "manager_sum_score": 10,
+                    "manager_avg_score": 10.0
+                },
+                {
+                    "id": 4,
+                    "manager_count": 1,
+                    "manager_exists": true,
+                    "manager_min_score": 30,
+                    "manager_max_score": 30,
+                    "manager_sum_score": 30,
+                    "manager_avg_score": 30.0
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "reports",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "reports_count": 1,
+                    "reports_exists": true,
+                    "reports_min_score": 30,
+                    "reports_max_score": 30,
+                    "reports_sum_score": 30,
+                    "reports_avg_score": 30.0
+                },
+                {
+                    "id": 2,
+                    "reports_count": 1,
+                    "reports_exists": true,
+                    "reports_min_score": -2,
+                    "reports_max_score": -2,
+                    "reports_sum_score": -2,
+                    "reports_avg_score": -2.0
+                },
+                {
+                    "id": 4,
+                    "reports_count": 0,
+                    "reports_exists": false,
+                    "reports_min_score": null,
+                    "reports_max_score": null,
+                    "reports_sum_score": null,
+                    "reports_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "reports",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "reports_count": 1,
+                    "reports_exists": true,
+                    "reports_min_score": 30,
+                    "reports_max_score": 30,
+                    "reports_sum_score": 30,
+                    "reports_avg_score": 30.0
+                },
+                {
+                    "id": 2,
+                    "reports_count": 0,
+                    "reports_exists": false,
+                    "reports_min_score": null,
+                    "reports_max_score": null,
+                    "reports_sum_score": null,
+                    "reports_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "reports_count": 0,
+                    "reports_exists": false,
+                    "reports_min_score": null,
+                    "reports_max_score": null,
+                    "reports_sum_score": null,
+                    "reports_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "leaves_count": 3,
+                    "leaves_exists": true,
+                    "leaves_min_score": 2,
+                    "leaves_max_score": 21,
+                    "leaves_sum_score": 31,
+                    "leaves_avg_score": 10.333333333333334
+                },
+                {
+                    "id": 2,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_score": null,
+                    "leaves_max_score": null,
+                    "leaves_sum_score": null,
+                    "leaves_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_score": null,
+                    "leaves_max_score": null,
+                    "leaves_sum_score": null,
+                    "leaves_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "leaves_count": 2,
+                    "leaves_exists": true,
+                    "leaves_min_score": 8,
+                    "leaves_max_score": 21,
+                    "leaves_sum_score": 29,
+                    "leaves_avg_score": 14.5
+                },
+                {
+                    "id": 2,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_score": null,
+                    "leaves_max_score": null,
+                    "leaves_sum_score": null,
+                    "leaves_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_score": null,
+                    "leaves_max_score": null,
+                    "leaves_sum_score": null,
+                    "leaves_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "column": "leaves.score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "leaves_count": 3,
+                    "leaves_exists": true,
+                    "leaves_min_leavesscore": 2,
+                    "leaves_max_leavesscore": 21,
+                    "leaves_sum_leavesscore": 31,
+                    "leaves_avg_leavesscore": 10.333333333333334
+                },
+                {
+                    "id": 2,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_leavesscore": null,
+                    "leaves_max_leavesscore": null,
+                    "leaves_sum_leavesscore": null,
+                    "leaves_avg_leavesscore": null
+                },
+                {
+                    "id": 4,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_leavesscore": null,
+                    "leaves_max_leavesscore": null,
+                    "leaves_sum_leavesscore": null,
+                    "leaves_avg_leavesscore": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "column": "leaves.score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "leaves_count": 2,
+                    "leaves_exists": true,
+                    "leaves_min_leavesscore": 8,
+                    "leaves_max_leavesscore": 21,
+                    "leaves_sum_leavesscore": 29,
+                    "leaves_avg_leavesscore": 14.5
+                },
+                {
+                    "id": 2,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_leavesscore": null,
+                    "leaves_max_leavesscore": null,
+                    "leaves_sum_leavesscore": null,
+                    "leaves_avg_leavesscore": null
+                },
+                {
+                    "id": 4,
+                    "leaves_count": 0,
+                    "leaves_exists": false,
+                    "leaves_min_leavesscore": null,
+                    "leaves_max_leavesscore": null,
+                    "leaves_sum_leavesscore": null,
+                    "leaves_avg_leavesscore": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "firstLeaf",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "first_leaf_count": 3,
+                    "first_leaf_exists": true,
+                    "first_leaf_min_score": 2,
+                    "first_leaf_max_score": 21,
+                    "first_leaf_sum_score": 31,
+                    "first_leaf_avg_score": 10.333333333333334
+                },
+                {
+                    "id": 2,
+                    "first_leaf_count": 0,
+                    "first_leaf_exists": false,
+                    "first_leaf_min_score": null,
+                    "first_leaf_max_score": null,
+                    "first_leaf_sum_score": null,
+                    "first_leaf_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "first_leaf_count": 0,
+                    "first_leaf_exists": false,
+                    "first_leaf_min_score": null,
+                    "first_leaf_max_score": null,
+                    "first_leaf_sum_score": null,
+                    "first_leaf_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "firstLeaf",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "first_leaf_count": 2,
+                    "first_leaf_exists": true,
+                    "first_leaf_min_score": 8,
+                    "first_leaf_max_score": 21,
+                    "first_leaf_sum_score": 29,
+                    "first_leaf_avg_score": 14.5
+                },
+                {
+                    "id": 2,
+                    "first_leaf_count": 0,
+                    "first_leaf_exists": false,
+                    "first_leaf_min_score": null,
+                    "first_leaf_max_score": null,
+                    "first_leaf_sum_score": null,
+                    "first_leaf_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "first_leaf_count": 0,
+                    "first_leaf_exists": false,
+                    "first_leaf_min_score": null,
+                    "first_leaf_max_score": null,
+                    "first_leaf_sum_score": null,
+                    "first_leaf_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badges",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "badges_count": 2,
+                    "badges_exists": true,
+                    "badges_min_score": 4,
+                    "badges_max_score": 11,
+                    "badges_sum_score": 15,
+                    "badges_avg_score": 7.5
+                },
+                {
+                    "id": 2,
+                    "badges_count": 1,
+                    "badges_exists": true,
+                    "badges_min_score": -3,
+                    "badges_max_score": -3,
+                    "badges_sum_score": -3,
+                    "badges_avg_score": -3.0
+                },
+                {
+                    "id": 4,
+                    "badges_count": 0,
+                    "badges_exists": false,
+                    "badges_min_score": null,
+                    "badges_max_score": null,
+                    "badges_sum_score": null,
+                    "badges_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badges",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "badges_count": 1,
+                    "badges_exists": true,
+                    "badges_min_score": 11,
+                    "badges_max_score": 11,
+                    "badges_sum_score": 11,
+                    "badges_avg_score": 11.0
+                },
+                {
+                    "id": 2,
+                    "badges_count": 0,
+                    "badges_exists": false,
+                    "badges_min_score": null,
+                    "badges_max_score": null,
+                    "badges_sum_score": null,
+                    "badges_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "badges_count": 0,
+                    "badges_exists": false,
+                    "badges_min_score": null,
+                    "badges_max_score": null,
+                    "badges_sum_score": null,
+                    "badges_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badge",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "badge_count": 2,
+                    "badge_exists": true,
+                    "badge_min_score": 4,
+                    "badge_max_score": 11,
+                    "badge_sum_score": 15,
+                    "badge_avg_score": 7.5
+                },
+                {
+                    "id": 2,
+                    "badge_count": 1,
+                    "badge_exists": true,
+                    "badge_min_score": -3,
+                    "badge_max_score": -3,
+                    "badge_sum_score": -3,
+                    "badge_avg_score": -3.0
+                },
+                {
+                    "id": 4,
+                    "badge_count": 0,
+                    "badge_exists": false,
+                    "badge_min_score": null,
+                    "badge_max_score": null,
+                    "badge_sum_score": null,
+                    "badge_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badge",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "badge_count": 1,
+                    "badge_exists": true,
+                    "badge_min_score": 11,
+                    "badge_max_score": 11,
+                    "badge_sum_score": 11,
+                    "badge_avg_score": 11.0
+                },
+                {
+                    "id": 2,
+                    "badge_count": 0,
+                    "badge_exists": false,
+                    "badge_min_score": null,
+                    "badge_max_score": null,
+                    "badge_sum_score": null,
+                    "badge_avg_score": null
+                },
+                {
+                    "id": 4,
+                    "badge_count": 0,
+                    "badge_exists": false,
+                    "badge_min_score": null,
+                    "badge_max_score": null,
+                    "badge_sum_score": null,
+                    "badge_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "labels_count": 3,
+                    "labels_exists": true,
+                    "labels_min_score": 6,
+                    "labels_max_score": 13,
+                    "labels_sum_score": 32,
+                    "labels_avg_score": 10.666666666666666
+                },
+                {
+                    "id": 2,
+                    "labels_count": 1,
+                    "labels_exists": true,
+                    "labels_min_score": 6,
+                    "labels_max_score": 6,
+                    "labels_sum_score": 6,
+                    "labels_avg_score": 6.0
+                },
+                {
+                    "id": 4,
+                    "labels_count": 0,
+                    "labels_exists": false,
+                    "labels_min_score": null,
+                    "labels_max_score": null,
+                    "labels_sum_score": null,
+                    "labels_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "labels_count": 3,
+                    "labels_exists": true,
+                    "labels_min_score": 6,
+                    "labels_max_score": 13,
+                    "labels_sum_score": 32,
+                    "labels_avg_score": 10.666666666666666
+                },
+                {
+                    "id": 2,
+                    "labels_count": 1,
+                    "labels_exists": true,
+                    "labels_min_score": 6,
+                    "labels_max_score": 6,
+                    "labels_sum_score": 6,
+                    "labels_avg_score": 6.0
+                },
+                {
+                    "id": 4,
+                    "labels_count": 0,
+                    "labels_exists": false,
+                    "labels_min_score": null,
+                    "labels_max_score": null,
+                    "labels_sum_score": null,
+                    "labels_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "column": "labels.score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "labels_count": 3,
+                    "labels_exists": true,
+                    "labels_min_labelsscore": 6,
+                    "labels_max_labelsscore": 13,
+                    "labels_sum_labelsscore": 32,
+                    "labels_avg_labelsscore": 10.666666666666666
+                },
+                {
+                    "id": 2,
+                    "labels_count": 1,
+                    "labels_exists": true,
+                    "labels_min_labelsscore": 6,
+                    "labels_max_labelsscore": 6,
+                    "labels_sum_labelsscore": 6,
+                    "labels_avg_labelsscore": 6.0
+                },
+                {
+                    "id": 4,
+                    "labels_count": 0,
+                    "labels_exists": false,
+                    "labels_min_labelsscore": null,
+                    "labels_max_labelsscore": null,
+                    "labels_sum_labelsscore": null,
+                    "labels_avg_labelsscore": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "column": "labels.score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "labels_count": 3,
+                    "labels_exists": true,
+                    "labels_min_labelsscore": 6,
+                    "labels_max_labelsscore": 13,
+                    "labels_sum_labelsscore": 32,
+                    "labels_avg_labelsscore": 10.666666666666666
+                },
+                {
+                    "id": 2,
+                    "labels_count": 1,
+                    "labels_exists": true,
+                    "labels_min_labelsscore": 6,
+                    "labels_max_labelsscore": 6,
+                    "labels_sum_labelsscore": 6,
+                    "labels_avg_labelsscore": 6.0
+                },
+                {
+                    "id": 4,
+                    "labels_count": 0,
+                    "labels_exists": false,
+                    "labels_min_labelsscore": null,
+                    "labels_max_labelsscore": null,
+                    "labels_sum_labelsscore": null,
+                    "labels_avg_labelsscore": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "column": "label_owner.id",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "labels_count": 3,
+                    "labels_exists": true,
+                    "labels_min_label_ownerid": 1,
+                    "labels_max_label_ownerid": 5,
+                    "labels_sum_label_ownerid": 8,
+                    "labels_avg_label_ownerid": 2.6666666666666665
+                },
+                {
+                    "id": 2,
+                    "labels_count": 1,
+                    "labels_exists": true,
+                    "labels_min_label_ownerid": 3,
+                    "labels_max_label_ownerid": 3,
+                    "labels_sum_label_ownerid": 3,
+                    "labels_avg_label_ownerid": 3.0
+                },
+                {
+                    "id": 4,
+                    "labels_count": 0,
+                    "labels_exists": false,
+                    "labels_min_label_ownerid": null,
+                    "labels_max_label_ownerid": null,
+                    "labels_sum_label_ownerid": null,
+                    "labels_avg_label_ownerid": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "column": "label_owner.id",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "labels_count": 3,
+                    "labels_exists": true,
+                    "labels_min_label_ownerid": 1,
+                    "labels_max_label_ownerid": 5,
+                    "labels_sum_label_ownerid": 8,
+                    "labels_avg_label_ownerid": 2.6666666666666665
+                },
+                {
+                    "id": 2,
+                    "labels_count": 1,
+                    "labels_exists": true,
+                    "labels_min_label_ownerid": 3,
+                    "labels_max_label_ownerid": 3,
+                    "labels_sum_label_ownerid": 3,
+                    "labels_avg_label_ownerid": 3.0
+                },
+                {
+                    "id": 4,
+                    "labels_count": 0,
+                    "labels_exists": false,
+                    "labels_min_label_ownerid": null,
+                    "labels_max_label_ownerid": null,
+                    "labels_sum_label_ownerid": null,
+                    "labels_avg_label_ownerid": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "morphLabels",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "morph_labels_count": 2,
+                    "morph_labels_exists": true,
+                    "morph_labels_min_score": 6,
+                    "morph_labels_max_score": 13,
+                    "morph_labels_sum_score": 19,
+                    "morph_labels_avg_score": 9.5
+                },
+                {
+                    "id": 2,
+                    "morph_labels_count": 1,
+                    "morph_labels_exists": true,
+                    "morph_labels_min_score": 6,
+                    "morph_labels_max_score": 6,
+                    "morph_labels_sum_score": 6,
+                    "morph_labels_avg_score": 6.0
+                },
+                {
+                    "id": 4,
+                    "morph_labels_count": 0,
+                    "morph_labels_exists": false,
+                    "morph_labels_min_score": null,
+                    "morph_labels_max_score": null,
+                    "morph_labels_sum_score": null,
+                    "morph_labels_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "morphLabels",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "morph_labels_count": 2,
+                    "morph_labels_exists": true,
+                    "morph_labels_min_score": 6,
+                    "morph_labels_max_score": 13,
+                    "morph_labels_sum_score": 19,
+                    "morph_labels_avg_score": 9.5
+                },
+                {
+                    "id": 2,
+                    "morph_labels_count": 1,
+                    "morph_labels_exists": true,
+                    "morph_labels_min_score": 6,
+                    "morph_labels_max_score": 6,
+                    "morph_labels_sum_score": 6,
+                    "morph_labels_avg_score": 6.0
+                },
+                {
+                    "id": 4,
+                    "morph_labels_count": 0,
+                    "morph_labels_exists": false,
+                    "morph_labels_min_score": null,
+                    "morph_labels_max_score": null,
+                    "morph_labels_sum_score": null,
+                    "morph_labels_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "labels",
+            "relation": "owners",
+            "column": "score",
+            "constrained": false,
+            "expected": [
+                {
+                    "id": 1,
+                    "owners_count": 2,
+                    "owners_exists": true,
+                    "owners_min_score": 10,
+                    "owners_max_score": 30,
+                    "owners_sum_score": 40,
+                    "owners_avg_score": 20.0
+                },
+                {
+                    "id": 2,
+                    "owners_count": 1,
+                    "owners_exists": true,
+                    "owners_min_score": 10,
+                    "owners_max_score": 10,
+                    "owners_sum_score": 10,
+                    "owners_avg_score": 10.0
+                },
+                {
+                    "id": 4,
+                    "owners_count": 0,
+                    "owners_exists": false,
+                    "owners_min_score": null,
+                    "owners_max_score": null,
+                    "owners_sum_score": null,
+                    "owners_avg_score": null
+                }
+            ]
+        },
+        {
+            "table": "labels",
+            "relation": "owners",
+            "column": "score",
+            "constrained": true,
+            "expected": [
+                {
+                    "id": 1,
+                    "owners_count": 2,
+                    "owners_exists": true,
+                    "owners_min_score": 10,
+                    "owners_max_score": 30,
+                    "owners_sum_score": 40,
+                    "owners_avg_score": 20.0
+                },
+                {
+                    "id": 2,
+                    "owners_count": 1,
+                    "owners_exists": true,
+                    "owners_min_score": 10,
+                    "owners_max_score": 10,
+                    "owners_sum_score": 10,
+                    "owners_avg_score": 10.0
+                },
+                {
+                    "id": 4,
+                    "owners_count": 0,
+                    "owners_exists": false,
+                    "owners_min_score": null,
+                    "owners_max_score": null,
+                    "owners_sum_score": null,
+                    "owners_avg_score": null
+                }
+            ]
+        }
+    ],
+    "limits": [
+        {
+            "table": "owners",
+            "relation": "children",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": [
+                        3
+                    ]
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "children",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "children",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "reports",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": [
+                        4
+                    ]
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "reports",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "reports",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        3
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "leaves",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badges",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": [
+                        4
+                    ]
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badges",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "badges",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "labels",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "morphLabels",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "morphLabels",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "owners",
+            "relation": "morphLabels",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "labels",
+            "relation": "owners",
+            "offset": 0,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        2
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "labels",
+            "relation": "owners",
+            "offset": 1,
+            "limit": 1,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": [
+                        1
+                    ]
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        },
+        {
+            "table": "labels",
+            "relation": "owners",
+            "offset": 0,
+            "limit": 0,
+            "expected": [
+                {
+                    "id": 1,
+                    "related": []
+                },
+                {
+                    "id": 2,
+                    "related": []
+                },
+                {
+                    "id": 4,
+                    "related": []
+                }
+            ]
+        }
+    ]
+}

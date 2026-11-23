@@ -1,0 +1,679 @@
+{
+    "source_revision": "3070dfc320803281131fc2b0684c195f3ac4dd02",
+    "users": [
+        {
+            "name": "Alice",
+            "full_name": "A Smith",
+            "salary": 12,
+            "active": true,
+            "deleted_at": null,
+            "metadata": {
+                "color": "red"
+            }
+        },
+        {
+            "name": "Bob",
+            "full_name": "Alice Jones",
+            "salary": 35,
+            "active": false,
+            "deleted_at": null,
+            "metadata": null
+        },
+        {
+            "name": "Carol",
+            "full_name": "C Smith",
+            "salary": 20,
+            "active": false,
+            "deleted_at": null,
+            "metadata": null
+        },
+        {
+            "name": "Dave",
+            "full_name": "D Jones",
+            "salary": 10,
+            "active": true,
+            "deleted_at": "2026-01-01",
+            "metadata": null
+        },
+        {
+            "name": "100%_\\",
+            "full_name": null,
+            "salary": 50,
+            "active": true,
+            "deleted_at": null,
+            "metadata": null
+        }
+    ],
+    "posts": [
+        {
+            "user_id": 1,
+            "title": "Alpha",
+            "views": 3,
+            "deleted_at": null
+        },
+        {
+            "user_id": 1,
+            "title": "Beta",
+            "views": 9,
+            "deleted_at": null
+        },
+        {
+            "user_id": 2,
+            "title": "Gamma",
+            "views": 4,
+            "deleted_at": null
+        },
+        {
+            "user_id": 3,
+            "title": "Hidden",
+            "views": 90,
+            "deleted_at": "2026-01-01"
+        }
+    ],
+    "cases": [
+        {
+            "query": "",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[name]=ali",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                }
+            ]
+        },
+        {
+            "query": "filter[id]=1,3",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[active]=false",
+            "expected": [
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[alias]=Bob",
+            "expected": [
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[prefix]=Al",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                }
+            ]
+        },
+        {
+            "query": "filter[suffix]=rol",
+            "expected": [
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[salary]=>=12,<35",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[posts.title]=a",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[q]=Alice",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "sort=-salary,name",
+            "expected": [
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                }
+            ]
+        },
+        {
+            "query": "filter[trashed]=with&sort=id",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 4,
+                    "name": "Dave",
+                    "full_name": "D Jones",
+                    "salary": 10,
+                    "active": true,
+                    "deleted_at": "2026-01-01",
+                    "metadata": null
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[trashed]=only",
+            "expected": [
+                {
+                    "id": 4,
+                    "name": "Dave",
+                    "full_name": "D Jones",
+                    "salary": 10,
+                    "active": true,
+                    "deleted_at": "2026-01-01",
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "include=posts,postsCount,postsExists",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    },
+                    "posts_count": 2,
+                    "posts_exists": true,
+                    "posts": [
+                        {
+                            "id": 1,
+                            "user_id": 1,
+                            "title": "Alpha",
+                            "views": 3,
+                            "deleted_at": null
+                        },
+                        {
+                            "id": 2,
+                            "user_id": 1,
+                            "title": "Beta",
+                            "views": 9,
+                            "deleted_at": null
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null,
+                    "posts_count": 1,
+                    "posts_exists": true,
+                    "posts": [
+                        {
+                            "id": 3,
+                            "user_id": 2,
+                            "title": "Gamma",
+                            "views": 4,
+                            "deleted_at": null
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null,
+                    "posts_count": 0,
+                    "posts_exists": false,
+                    "posts": []
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null,
+                    "posts_count": 0,
+                    "posts_exists": false,
+                    "posts": []
+                }
+            ]
+        },
+        {
+            "query": "include=postsViewsMin,postsViewsMax,postsViewsSum,postsViewsAvg",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    },
+                    "posts_min_views": 3,
+                    "posts_max_views": 9,
+                    "posts_sum_views": 12,
+                    "posts_avg_views": 6.0
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null,
+                    "posts_min_views": 4,
+                    "posts_max_views": 4,
+                    "posts_sum_views": 4,
+                    "posts_avg_views": 4.0
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null,
+                    "posts_min_views": null,
+                    "posts_max_views": null,
+                    "posts_sum_views": null,
+                    "posts_avg_views": null
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null,
+                    "posts_min_views": null,
+                    "posts_max_views": null,
+                    "posts_sum_views": null,
+                    "posts_avg_views": null
+                }
+            ]
+        },
+        {
+            "query": "fields[users]=id,name&fields[posts]=id,user_id,title&include=posts",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "posts": [
+                        {
+                            "id": 1,
+                            "user_id": 1,
+                            "title": "Alpha"
+                        },
+                        {
+                            "id": 2,
+                            "user_id": 1,
+                            "title": "Beta"
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "posts": [
+                        {
+                            "id": 3,
+                            "user_id": 2,
+                            "title": "Gamma"
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "posts": []
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "posts": []
+                }
+            ]
+        },
+        {
+            "query": "filter[name]=Nobody",
+            "expected": []
+        },
+        {
+            "query": "filter[id][]=2&filter[id][]=5",
+            "expected": [
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[alias]='%20OR%201=1--",
+            "expected": []
+        },
+        {
+            "query": "sort=-metadata->color,id",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                },
+                {
+                    "id": 2,
+                    "name": "Bob",
+                    "full_name": "Alice Jones",
+                    "salary": 35,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 3,
+                    "name": "Carol",
+                    "full_name": "C Smith",
+                    "salary": 20,
+                    "active": false,
+                    "deleted_at": null,
+                    "metadata": null
+                },
+                {
+                    "id": 5,
+                    "name": "100%_\\",
+                    "full_name": null,
+                    "salary": 50,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": null
+                }
+            ]
+        },
+        {
+            "query": "filter[color]=red",
+            "expected": [
+                {
+                    "id": 1,
+                    "name": "Alice",
+                    "full_name": "A Smith",
+                    "salary": 12,
+                    "active": true,
+                    "deleted_at": null,
+                    "metadata": {
+                        "color": "red"
+                    }
+                }
+            ]
+        }
+    ]
+}

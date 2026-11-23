@@ -1,0 +1,81 @@
+use proptest::prelude::*;
+use spatie_query_builder::*;
+
+#[test]
+fn service_provider_preserves_explicit_configuration_overrides() {
+    use spatie_laravel_contracts::{Runtime, ServiceProvider};
+    let mut app = spatie_laravel_standin::Application::default();
+    app.config_mut()
+        .set("query-builder.delimiter", json!("|"))
+        .unwrap();
+    app.config_mut()
+        .set("query-builder.filter_value_splitting_enabled", json!(false))
+        .unwrap();
+    QueryBuilderServiceProvider.register(&mut app).unwrap();
+    let config = Config::from_runtime(app.config()).unwrap();
+    assert_eq!(config.delimiter, "|");
+    assert!(!config.filter_value_splitting_enabled);
+    assert_eq!(config.parameters.include, "include");
+}
+
+#[test]
+fn request_supports_body_arrays_booleans_nested_fields_and_parameter_names() {
+    let request = QueryBuilderRequest::new(json!({"where":{"active":"false","nested":{"yes":"true","zero":"0"}},"order":[12,-7,1.5,true,false,"",null,{"x":1},"name"],"fields":"id,name,posts.id,posts.comments.body"})).unwrap();
+    let mut config = Config::default();
+    config.parameters.filter = Some("where".into());
+    config.parameters.sort = "order".into();
+    assert_eq!(
+        request.filters(&config),
+        json!({"active":false,"nested":{"yes":true,"zero":"0"}})
+            .as_object()
+            .unwrap()
+            .clone()
+    );
+    assert_eq!(request.sorts(&config), vec!["12", "-7", "1.5", "1", "name"]);
+    assert_eq!(request.fields(&config)["posts.comments"], vec!["body"]);
+    config.parameters.filter = None;
+    assert!(request.filters(&config).contains_key("where"));
+    let request = QueryBuilderRequest::from_query(
+        "include[]=posts&include[]=tags&fields[posts][]=id&fields[posts][]=title",
+    )
+    .unwrap();
+    assert_eq!(request.includes(&config), vec!["posts", "tags"]);
+    assert_eq!(request.fields(&config)["posts"], vec!["id", "title"]);
+}
+
+#[test]
+fn empty_delimiters_preserve_literals_and_missing_values_stay_empty() {
+    let config = Config {
+        delimiter: String::new(),
+        ..Config::default()
+    };
+    let request =
+        QueryBuilderRequest::new(json!({"include":"posts,tags","fields":{"users":"id,name"}}))
+            .unwrap();
+    assert_eq!(request.includes(&config), vec!["posts,tags"]);
+    assert_eq!(request.fields(&config)["users"], vec!["id,name"]);
+    let request = QueryBuilderRequest::default();
+    assert!(request.includes(&config).is_empty());
+    assert!(request.fields(&config).is_empty());
+    for query in [
+        "filter[x",
+        "filter[x]bad=x",
+        "fields[999999999999999999999999999]=x",
+    ] {
+        assert!(QueryBuilderRequest::from_query(query).is_err());
+    }
+    assert!(QueryBuilderRequest::from_query("filter[id][10000]=1").is_ok());
+    assert!(QueryBuilderRequest::from_query("filter[id][10001]=1").is_err());
+    assert!(QueryBuilderRequest::from_query(&format!("filter{}=1", "[x]".repeat(31))).is_ok());
+    assert!(QueryBuilderRequest::from_query(&format!("filter{}=1", "[x]".repeat(32))).is_err());
+}
+
+proptest! {
+    #[test]
+    fn query_string_round_trip_preserves_filter_literals(value in "[a-zA-Z0-9 %_\\\\&=+?'-]{0,120}") {
+        let encoded = form_urlencoded::Serializer::new(String::new()).append_pair("filter[name]", &value).finish();
+        let request = QueryBuilderRequest::from_query(&encoded).unwrap();
+        let expected = match value.as_str() { "true" => json!(true), "false" => json!(false), _ => json!(value) };
+        prop_assert_eq!(&request.filters(&Config::default())["name"], &expected);
+    }
+}
