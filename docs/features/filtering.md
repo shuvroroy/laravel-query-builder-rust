@@ -69,7 +69,7 @@ Pass this configuration to the builder using `.config(config)`. By default the o
 
 ## Partial, beginsWith and endsWith filters
 
-By default, all values passed to `allowed_filters` are converted to partial filters. The underlying query will be modified to use a case-insensitive `LIKE` statement. Because this can cause missed indexes, it's often worth considering a `begins_with` filter for the beginning of the value, or an `ends_with` filter for the end of the value. These filters will use a `LIKE value%` statement and a `LIKE %value` statement respectively, instead of the default partial filter. This can help optimize query performance and index utilization. Filter values match literally; see [safety differences](../../PARITY.md#deliberate-safety-differences).
+By default, all values passed to `allowed_filters` are converted to partial filters. The underlying query will be modified to use a case-insensitive `LIKE` statement. Because this can cause missed indexes, it's often worth considering a `begins_with` filter for the beginning of the value, or an `ends_with` filter for the end of the value. These filters will use a `LIKE value%` statement and a `LIKE %value` statement respectively, instead of the default partial filter. This can help optimize query performance and index utilization. Filter values match literally; see [safety differences](https://github.com/spatie/laravel-query-builder-rust/blob/main/PARITY.md#deliberate-safety-differences).
 
 These filters ignore nested arrays in their values while preserving scalar siblings. For example, `filter[name][0][x]=ignored&filter[name][1]=John` filters for `John`. If no usable values remain, no filter constraint is added, including for related properties.
 

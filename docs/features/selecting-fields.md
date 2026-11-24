@@ -68,4 +68,4 @@ In `allowed_fields`, you must always use the _snake case plural_ of your relatio
 
 `convert_relation_names_to_snake_case_plural: false` uses relationship names unchanged. `convert_relation_table_name_strategy` also accepts related table names using `TableNameStrategy::SnakeCase`, `CamelCase` or `None`. Set `convert_field_names_to_snake_case` to map public names such as `firstName` to columns such as `first_name`.
 
-Relationship matching keys are fetched privately when needed and removed from the returned rows. See [compatibility notes](../../PARITY.md#deliberate-safety-differences) for the difference from PHP's field selection.
+Relationship matching keys are fetched privately when needed and removed from the returned rows. See [compatibility notes](https://github.com/spatie/laravel-query-builder-rust/blob/main/PARITY.md#deliberate-safety-differences) for the difference from PHP's field selection.
