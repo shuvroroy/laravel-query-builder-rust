@@ -5,6 +5,12 @@ edition = "2024"
 rust-version = "1.89"
 license = "MIT"
 description = "Allowlisted request filters, sorts, includes and sparse fields for relational models"
+authors = ["Spatie <info@spatie.be>"]
+repository = "https://github.com/spatie/laravel-query-builder-rust"
+documentation = "https://github.com/spatie/laravel-query-builder-rust/tree/main/docs"
+readme = "README.md"
+keywords = ["spatie", "query", "filter", "database"]
+categories = ["database"]
 publish = false
 
 [dependencies]
@@ -25,3 +31,4 @@ unsafe_code = "forbid"
 
 [profile.release]
 lto = "thin"
+strip = true
