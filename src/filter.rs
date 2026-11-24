@@ -228,7 +228,7 @@ impl AllowedFilter {
         if value.is_null() && !self.nullable {
             return Ok(());
         }
-        self.apply_value(query, &value, &self.internal, context, 0)
+        self.apply_value(query, &value, &self.internal, context)
     }
 
     fn apply_value(
@@ -237,7 +237,6 @@ impl AllowedFilter {
         value: &Value,
         property: &str,
         context: &FilterContext<'_>,
-        depth: usize,
     ) -> Result<()> {
         if let Kind::Group(any, members) = &self.kind {
             let mut groups = vec![];
@@ -296,7 +295,7 @@ impl AllowedFilter {
                                 model: &schema,
                                 ..*context
                             };
-                            self.apply_value(&mut sub, value, property, &nested, depth)?;
+                            self.apply_value(&mut sub, value, property, &nested)?;
                             sub.predicates.push(Predicate::equal(
                                 query.qualify(&polymorphic.type_column),
                                 kind.clone(),
@@ -306,7 +305,11 @@ impl AllowedFilter {
                         query.predicates.push(Predicate::Or(variants));
                         return Ok(());
                     }
-                    let mut sub = related_select(relation, &format!("rel{depth}"), &query.alias);
+                    let mut sub = related_select(
+                        relation,
+                        &format!("{}_relation", query.alias),
+                        &query.alias,
+                    );
                     let nested = FilterContext {
                         model: &relation.model,
                         ..*context
@@ -317,7 +320,7 @@ impl AllowedFilter {
                             values(value),
                         ));
                     } else {
-                        self.apply_value(&mut sub, value, tail, &nested, depth + 1)?;
+                        self.apply_value(&mut sub, value, tail, &nested)?;
                     }
                     query.predicates.push(Predicate::Exists(Box::new(sub)));
                     return Ok(());

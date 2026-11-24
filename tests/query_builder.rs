@@ -449,6 +449,31 @@ fn relationship_filters_do_not_duplicate_parents_or_leak_deleted_rows() {
 }
 
 #[test]
+fn relationship_filters_do_not_shadow_the_subject_alias() {
+    let database = fixture();
+    for alias in ["users", "rel0", "rel1"] {
+        let mut subject = Select::new("users");
+        subject.alias = alias.into();
+        for (property, value, expected) in [
+            ("posts.title", "Alpha", vec![1]),
+            ("posts.comments.body", "great", vec![1, 2]),
+        ] {
+            let rows = QueryBuilder::new(
+                &database,
+                schema(),
+                QueryBuilderRequest::new(json!({"filter": {property: value}})).unwrap(),
+            )
+            .subject(subject.clone())
+            .default_sort("id")
+            .allowed_filters([AllowedFilter::exact(property)])
+            .get()
+            .unwrap();
+            assert_eq!(ids(rows), expected, "{alias}: {property}");
+        }
+    }
+}
+
+#[test]
 fn belongs_to_and_related_scopes_resolve_explicit_model_arguments() {
     let database = fixture();
     let posts = schema().relations[0].1.model.as_ref().clone();
