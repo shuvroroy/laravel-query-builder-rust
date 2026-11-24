@@ -322,7 +322,7 @@ let event_filter = AllowedFilter::scope("event", |query, value, _, context| {
 # Ok::<(), Error>(())
 ```
 
-Scopes are usually not named with query filters in mind. Use [filter aliases](#filter-aliases) to alias them to something more appropriate:
+Scopes are usually not named with query filters in mind. Use [filter aliases](#content-filter-aliases) to alias them to something more appropriate:
 
 ```rust
 use spatie_query_builder::*;

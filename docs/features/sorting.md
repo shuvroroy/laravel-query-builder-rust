@@ -9,7 +9,7 @@ All sorts have to be explicitly allowed using the `allowed_sorts()` method. The 
 
 Nested array values in `sort` are ignored while valid sibling sorts are still applied. If no usable sorts remain, the configured default sorts apply.
 
-For more advanced use cases, [custom sorts](#custom-sorts) can be used.
+For more advanced use cases, [custom sorts](#content-custom-sorts) can be used.
 
 ## Basic usage
 
