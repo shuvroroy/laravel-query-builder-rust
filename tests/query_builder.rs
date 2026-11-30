@@ -3,6 +3,36 @@ use common::*;
 use laravel::{db, testing::MakesHttpRequests};
 use spatie_query_builder::*;
 
+#[laravel::test(app = common::app)]
+async fn cloned_builders_branch_independently_and_keep_callbacks_and_native_eager_loads() {
+    let original = QueryBuilder::new(
+        User::query()
+            .filter(User::active.eq(true))
+            .with(User::posts),
+        QueryBuilderRequest::from_query("filter[name]=John&include=stats").unwrap(),
+    )
+    .allowed_filters([AllowedFilter::partial("name", User::name)])
+    .allowed_sorts(["id"])
+    .default_sort_with(AllowedSort::callback("rank", |query, _| {
+        Ok(query.order_by(User::score.desc()))
+    }))
+    .default_sort("id")
+    .allowed_includes([AllowedInclude::callback("stats", |query| {
+        Ok(query.with_count(User::posts))
+    })]);
+    let branch = original
+        .clone()
+        .allowed_filters([AllowedFilter::exact("name")]);
+    let users = branch.get().await.unwrap();
+    assert_eq!(ids(&users), [1]);
+    assert_eq!(users[0].posts.len(), 2);
+    assert_eq!(users[0].posts.count(), 2);
+    let users = original.get().await.unwrap();
+    assert_eq!(ids(&users), [3, 1]);
+    assert_eq!(users[0].posts.len(), 1);
+    assert_eq!(users[0].posts.count(), 1);
+}
+
 #[tokio::test]
 async fn http_requests_filter_sort_and_include_real_models() {
     let app = app();

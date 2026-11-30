@@ -2,6 +2,18 @@ use proptest::prelude::*;
 use spatie_query_builder::*;
 
 #[test]
+fn field_arrays_split_each_scalar_and_preserve_table_groups() {
+    let request = QueryBuilderRequest::new(json!({
+        "fields": ["id,name", "posts.title", ["password"], {"users": "password"}]
+    }))
+    .unwrap();
+    let fields = request.fields(&Config::default());
+    assert_eq!(fields.len(), 2);
+    assert_eq!(fields["_"], ["id", "name"]);
+    assert_eq!(fields["posts"], ["title"]);
+}
+
+#[test]
 fn request_supports_body_arrays_booleans_nested_fields_and_parameter_names() {
     let request = QueryBuilderRequest::new(json!({"where":{"active":"false","nested":{"yes":"true","zero":"0"}},"order":[12,-7,1.5,true,false,"",null,{"x":1},"name"],"fields":"id,name,posts.id,posts.comments.body"})).unwrap();
     let mut config = Config::default();

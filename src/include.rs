@@ -9,6 +9,15 @@ pub struct AllowedInclude<M> {
     pub(crate) apply: Include<M>,
 }
 
+impl<M> Clone for AllowedInclude<M> {
+    fn clone(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            apply: Arc::clone(&self.apply),
+        }
+    }
+}
+
 impl<M> AllowedInclude<M> {
     pub fn callback(
         name: impl Into<String>,

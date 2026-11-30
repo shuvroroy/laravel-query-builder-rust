@@ -18,7 +18,13 @@ The fixture uses the package's current directory (`for_testing("./")`) as its ap
 
 Coverage includes URL/body isolation, request allowlists, literal wildcard and SQL-shaped input, exact/boolean/null/default/operator filters, aliases and delimiters, custom callbacks, native subject constraints, sorting, nested and per-parent constrained relations, belongs-to, count/sum, sparse table results and native pagination. Parser property tests check URL encoding round trips.
 
-CI runs the checks on stable Rust for Linux, macOS and Windows, plus Rust 1.99 on Linux. No publish step runs. Private documentation must not be deployed to a public website.
+`tests/filter_values.rs`, `tests/defaults.rs` and `tests/configuration.rs` use native `#[laravel::test]` application scopes. They cover recursive ignored values, preserved callback list shape, grouped conditions, custom default sorts, environment-backed typed sections, field conversion and a caller-defined model with a custom table and named connection. Storage, queues and event dispatch are not part of this package, so those fakes are not needed.
+
+CI runs the checks on stable Rust for Linux, macOS and Windows, plus Rust 1.99 on Linux. No crates.io publish step runs. For a standalone docs build, select a native database driver explicitly:
+
+```sh
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --features laravel/database-sqlite
+```
 
 Dependency checks require `cargo-audit` and `cargo-machete`:
 

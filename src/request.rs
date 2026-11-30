@@ -1,53 +1,7 @@
-use crate::{Error, Result};
-use serde::{Deserialize, Serialize};
+use crate::{Config, Error, Result};
+use laravel::str::Str;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Parameters {
-    pub filter: Option<String>,
-    pub sort: String,
-    pub include: String,
-    pub fields: String,
-    pub append: String,
-}
-
-impl Default for Parameters {
-    fn default() -> Self {
-        Self {
-            filter: Some("filter".into()),
-            sort: "sort".into(),
-            include: "include".into(),
-            fields: "fields".into(),
-            append: "append".into(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Config {
-    pub parameters: Parameters,
-    pub delimiter: String,
-    pub filter_value_splitting_enabled: bool,
-    pub disable_invalid_filter_query_exception: bool,
-    pub disable_invalid_sort_query_exception: bool,
-    pub disable_invalid_include_query_exception: bool,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            parameters: Parameters::default(),
-            delimiter: ",".into(),
-            filter_value_splitting_enabled: true,
-            disable_invalid_filter_query_exception: false,
-            disable_invalid_sort_query_exception: false,
-            disable_invalid_include_query_exception: false,
-        }
-    }
-}
 
 /// Explicit request data: works with query strings or already-parsed HTTP bodies.
 #[derive(Debug, Clone, Default)]
@@ -148,16 +102,37 @@ impl QueryBuilderRequest {
                     fields
                         .entry(table.clone())
                         .or_default()
-                        .push(field.rsplit('.').next().unwrap_or(&field).into());
+                        .push(field_name(&field, config));
                 }
             }
             return fields;
         }
-        for field in parts(value, &config.delimiter) {
-            let (table, name) = field.rsplit_once('.').unwrap_or(("_", &field));
-            fields.entry(table.into()).or_default().push(name.into());
+        let entries = match value {
+            Value::Array(values) => values.as_slice(),
+            value => std::slice::from_ref(value),
+        };
+        for entry in entries {
+            if entry.is_array() || entry.is_object() {
+                continue;
+            }
+            for field in parts(entry, &config.delimiter) {
+                let (table, name) = field.rsplit_once('.').unwrap_or(("_", &field));
+                fields
+                    .entry(table.into())
+                    .or_default()
+                    .push(field_name(name, config));
+            }
         }
         fields
+    }
+}
+
+fn field_name(field: &str, config: &Config) -> String {
+    let field = field.rsplit('.').next().unwrap_or(field);
+    if config.convert_field_names_to_snake_case {
+        field.snake()
+    } else {
+        field.into()
     }
 }
 

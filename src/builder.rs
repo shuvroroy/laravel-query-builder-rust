@@ -1,5 +1,6 @@
 use crate::{
-    AllowedFilter, AllowedInclude, AllowedSort, Builder, Config, Error, QueryBuilderRequest, Result,
+    AllowedFilter, AllowedInclude, AllowedSort, Builder, Config, Error, QueryBuilderRequest,
+    Result, sort::DefaultSort,
 };
 use laravel::{model::Model, pagination::Paginator};
 use std::collections::BTreeSet;
@@ -13,10 +14,26 @@ pub struct QueryBuilder<M = ()> {
     config: Config,
     filters: Vec<AllowedFilter<M>>,
     sorts: Vec<AllowedSort<M>>,
-    default_sorts: Vec<String>,
+    default_sorts: Vec<DefaultSort<M>>,
     includes: Vec<AllowedInclude<M>>,
     fields: Vec<String>,
     projection: Option<Projection<M>>,
+}
+
+impl<M> Clone for QueryBuilder<M> {
+    fn clone(&self) -> Self {
+        Self {
+            subject: self.subject.clone(),
+            request: self.request.clone(),
+            config: self.config.clone(),
+            filters: self.filters.clone(),
+            sorts: self.sorts.clone(),
+            default_sorts: self.default_sorts.clone(),
+            includes: self.includes.clone(),
+            fields: self.fields.clone(),
+            projection: self.projection,
+        }
+    }
 }
 
 impl<M: 'static> QueryBuilder<M> {
@@ -57,7 +74,13 @@ impl<M: 'static> QueryBuilder<M> {
 
     /// Defaults use the same allowlisted names (and callbacks) as requested sorts.
     pub fn default_sort(mut self, sort: impl Into<String>) -> Self {
-        self.default_sorts.push(sort.into());
+        self.default_sorts.push(DefaultSort::Allowed(sort.into()));
+        self
+    }
+
+    /// Install an application-owned default without exposing it to request sorting.
+    pub fn default_sort_with(mut self, sort: AllowedSort<M>) -> Self {
+        self.default_sorts.push(DefaultSort::Custom(sort));
         self
     }
 
@@ -73,10 +96,16 @@ impl<M: 'static> QueryBuilder<M> {
     pub fn build(&self) -> Result<Builder<M>> {
         let filters = self.request.filters(&self.config);
         let requested_sorts = self.request.sorts(&self.config);
-        let sorts = if requested_sorts.is_empty() {
-            &self.default_sorts
+        let sorts: Vec<_> = if requested_sorts.is_empty() {
+            self.default_sorts
+                .iter()
+                .filter_map(|sort| match sort {
+                    DefaultSort::Allowed(name) => Some(name.as_str()),
+                    DefaultSort::Custom(_) => None,
+                })
+                .collect()
         } else {
-            &requested_sorts
+            requested_sorts.iter().map(String::as_str).collect()
         };
         let includes = self.request.includes(&self.config);
         let fields = self.request.fields(&self.config);
@@ -128,15 +157,29 @@ impl<M: 'static> QueryBuilder<M> {
                 query = filter.apply(query, value, &self.config)?;
             }
         }
-        let sorts: Vec<_> = sorts
-            .iter()
-            .filter_map(|name| {
-                self.sorts
-                    .iter()
-                    .find(|sort| sort.name == name.trim_start_matches('-'))
-                    .map(|sort| (sort, name.starts_with('-')))
-            })
-            .collect();
+        let sorts: Vec<_> = if requested_sorts.is_empty() {
+            self.default_sorts
+                .iter()
+                .filter_map(|sort| match sort {
+                    DefaultSort::Allowed(name) => self
+                        .sorts
+                        .iter()
+                        .find(|sort| sort.name == name.trim_start_matches('-'))
+                        .map(|sort| (sort, name.starts_with('-'))),
+                    DefaultSort::Custom(sort) => Some((sort, sort.descending)),
+                })
+                .collect()
+        } else {
+            sorts
+                .iter()
+                .filter_map(|name| {
+                    self.sorts
+                        .iter()
+                        .find(|sort| sort.name == name.trim_start_matches('-'))
+                        .map(|sort| (sort, name.starts_with('-')))
+                })
+                .collect()
+        };
         if !sorts.is_empty() {
             query = query.unordered();
         }

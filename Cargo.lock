@@ -3183,7 +3183,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "spatie-query-builder"
+name = "spatie-laravel-query-builder"
 version = "0.1.0"
 dependencies = [
  "form_urlencoded",

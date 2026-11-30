@@ -34,13 +34,17 @@ pub struct Comment {
     pub body: String,
 }
 
+pub fn migrations() -> db::Migrations {
+    db::migrations!("tests/migrations")
+}
+
 pub fn app() -> Application {
     Application::configure()
         // Keep the rebased memory filename free of Windows drive prefixes and backslashes.
         .for_testing("./")
         .with_env("DB_CONNECTION", "sqlite")
         .with_env("DATABASE_URL", "sqlite::memory:")
-        .with_migrations(db::migrations!("tests/migrations"))
+        .with_migrations(migrations())
         .refresh_database()
         .seed(seed)
         .with_routing(|routing, _| {

@@ -1,16 +1,18 @@
 #![doc = include_str!("../README.md")]
 
 mod builder;
+mod config;
 mod filter;
 mod include;
 mod request;
 mod sort;
 
 pub use builder::QueryBuilder;
+pub use config::{Config, Parameters};
 pub use filter::{AllowedFilter, FilterOperator};
 pub use include::AllowedInclude;
 pub use laravel::db::{Builder, col};
-pub use request::{Config, Parameters, QueryBuilderRequest};
+pub use request::QueryBuilderRequest;
 pub use serde_json::{Value, json};
 pub use sort::AllowedSort;
 

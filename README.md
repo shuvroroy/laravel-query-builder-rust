@@ -1,17 +1,17 @@
 # Build database queries from API requests
 
-Private, unpublished integration with `laravel-rust` 0.1.0. Do not publish this repository, its documentation, or the crate.
+Build allowlisted queries with `laravel-rust` 0.1.0. This crate is not published to crates.io.
 
 Apply allowlisted request filters, sorts and includes to Laravel's real `db::Builder<M>`. Laravel owns the database connection, SQL compilation, model hydration, relationship loading and pagination. There is no bundled framework or database adapter.
 
 ## Installation
 
-Requires Rust 1.99 or newer and a C compiler for SQLite. In your private application:
+Requires Rust 1.99 or newer and a C compiler when using SQLite. Add these dependencies to your application:
 
 ```toml
 [dependencies]
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false, features = ["database-sqlite"] }
-spatie-query-builder = { path = "../laravel-query-builder-rust" }
+spatie-laravel-query-builder = { git = "https://github.com/spatie/laravel-query-builder-rust" }
 ```
 
 ## Usage
@@ -52,7 +52,9 @@ Start from an existing native query to retain application constraints, named con
 - Sparse SQL fields are available on `db::table` queries, returning a native `FromRow` type. Laravel model queries require all model columns, so `allowed_fields` is not available on `QueryBuilder<Model>`.
 - Laravel 0.1.0 has no ORM soft deletes. The former stand-in's automatic soft-delete scopes and `trashed` filter have been removed, not emulated.
 
-Read the [guide](docs/introduction.md), [filtering](docs/features/filtering.md), [relationships](docs/features/including-relationships.md), [sparse fields](docs/features/selecting-fields.md) and [pagination](docs/advanced-usage/pagination.md). [PARITY.md](PARITY.md) records migration limits for maintainers.
+The Cargo package is `spatie-laravel-query-builder`; Rust imports remain `spatie_query_builder`. The application selects its database driver. SQLite is enabled only for this package's tests. Configuration stays caller-owned: use `Config::from_env` with Laravel's `Env`, optionally store it with `config.set`, then pass it to `.config(...)`. No provider or package installation command is needed.
+
+Read the [guide](docs/introduction.md), [filtering](docs/features/filtering.md), [relationships](docs/features/including-relationships.md), [sparse fields](docs/features/selecting-fields.md) and [pagination](docs/advanced-usage/pagination.md).
 
 ## Testing
 
