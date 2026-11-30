@@ -36,7 +36,8 @@ pub struct Comment {
 
 pub fn app() -> Application {
     Application::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        // Keep the rebased memory filename free of Windows drive prefixes and backslashes.
+        .for_testing("./")
         .with_env("DB_CONNECTION", "sqlite")
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_migrations(db::migrations!("tests/migrations"))

@@ -14,6 +14,8 @@ cargo +1.99.0 test --locked --doc
 
 `check` validates guide links, formatting, strict Clippy, integration tests, executable guide examples and API docs. `tests/common/mod.rs` boots a real Laravel application with `refresh_database`, native model factories via `create!` and migrations from `tests/migrations`. Each application uses an isolated in-memory SQLite database. HTTP tests use Laravel's real request dispatcher, router and middleware without opening a socket. No database adapter or framework fake is used.
 
+The fixture uses the package's current directory (`for_testing("./")`) as its application base. Keep the trailing forward slash: Laravel 0.1.0 rebases SQLx's generated in-memory filename against this base, and Windows drive prefixes or backslash separators make SQLx 0.9.1 panic while serializing its connection URL. The relative forward-slash base avoids that upstream issue without replacing SQLite, skipping Windows tests or patching the framework.
+
 Coverage includes URL/body isolation, request allowlists, literal wildcard and SQL-shaped input, exact/boolean/null/default/operator filters, aliases and delimiters, custom callbacks, native subject constraints, sorting, nested and per-parent constrained relations, belongs-to, count/sum, sparse table results and native pagination. Parser property tests check URL encoding round trips.
 
 CI runs the checks on stable Rust for Linux, macOS and Windows, plus Rust 1.99 on Linux. No publish step runs. Private documentation must not be deployed to a public website.
