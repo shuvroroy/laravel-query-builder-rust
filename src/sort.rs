@@ -6,17 +6,32 @@ type Sort<M> = Arc<dyn Fn(Builder<M>, bool) -> Result<Builder<M>> + Send + Sync>
 pub struct AllowedSort<M = ()> {
     pub(crate) name: String,
     internal: String,
+    pub(crate) descending: bool,
     callback: Option<Sort<M>>,
+}
+
+pub(crate) enum DefaultSort<M> {
+    Allowed(String),
+    Custom(AllowedSort<M>),
 }
 
 impl<M> AllowedSort<M> {
     pub fn field(name: impl Into<String>) -> Self {
         let name = name.into();
+        let descending = name.starts_with('-');
+        let name = name.trim_start_matches('-').to_owned();
         Self {
             internal: name.clone(),
             name,
+            descending,
             callback: None,
         }
+    }
+    /// Use descending order when this descriptor is installed as a trusted default sort.
+    /// Explicit request signs always take precedence.
+    pub fn descending(mut self) -> Self {
+        self.descending = true;
+        self
     }
     pub fn internal_name(mut self, column: impl Into<String>) -> Self {
         self.internal = column.into();

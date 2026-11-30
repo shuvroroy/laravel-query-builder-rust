@@ -1,12 +1,11 @@
-use crate::{
-    Builder, Config, Error, Result, Value, col,
-    request::{booleans, scalar},
-};
+use crate::{Builder, Config, Error, Result, Value, col, request::scalar};
 use laravel::{
     db::{self, Condition, Expr},
     model::Column,
 };
 use std::sync::Arc;
+
+mod value;
 
 type Filter<M> = Arc<dyn Fn(Builder<M>, &Value) -> Result<Builder<M>> + Send + Sync>;
 
@@ -91,12 +90,17 @@ impl<M: 'static> AllowedFilter<M> {
         self.default = Some(value);
         self
     }
+    /// Remove a default without changing explicit request handling or nullability.
+    pub fn unset_default(mut self) -> Self {
+        self.default = None;
+        self
+    }
     pub fn nullable(mut self) -> Self {
         self.nullable = true;
         self
     }
     pub fn ignore(mut self, values: impl IntoIterator<Item = Value>) -> Self {
-        self.ignored = values.into_iter().collect();
+        value::extend_ignored(&mut self.ignored, values);
         self
     }
     pub fn delimiter(mut self, delimiter: impl Into<String>) -> Self {
@@ -124,31 +128,23 @@ impl<M: 'static> AllowedFilter<M> {
                 } else {
                     ""
                 });
-        let value = booleans(split(value.clone(), delimiter));
+        let Some(value) = value::resolve(value.clone(), delimiter, &self.ignored, self.nullable)
+        else {
+            return Ok(query);
+        };
+        if let Kind::Custom(callback) = &self.kind {
+            return callback(query, &value);
+        }
+        let is_list = value.is_array();
         let mut values = match value {
             Value::Array(values) => values,
             value => vec![value],
         };
-        values.retain(|value| !self.ignored.contains(value));
-        if self.nullable {
-            for value in &mut values {
-                if value.as_str() == Some("") {
-                    *value = Value::Null;
-                }
-            }
-        } else {
-            values.retain(|value| !value.is_null());
+        if is_list && matches!(self.kind, Kind::Text(_)) {
+            values.retain(|value| scalar(value).is_some_and(|text| !text.is_empty()));
         }
         if values.is_empty() {
             return Ok(query);
-        }
-        if let Kind::Custom(callback) = &self.kind {
-            let value = if values.len() == 1 {
-                values.remove(0)
-            } else {
-                Value::Array(values)
-            };
-            return callback(query, &value);
         }
         let mut conditions = vec![];
         for value in values {
@@ -207,28 +203,6 @@ fn expression(value: &Value) -> Result<Expr> {
             ));
         }
     })
-}
-
-fn split(value: Value, delimiter: &str) -> Value {
-    match value {
-        Value::String(ref text) if !delimiter.is_empty() && text.contains(delimiter) => {
-            Value::Array(
-                text.split(delimiter)
-                    .map(|value| Value::String(value.into()))
-                    .collect(),
-            )
-        }
-        Value::Array(values) => Value::Array(
-            values
-                .into_iter()
-                .flat_map(|value| match split(value, delimiter) {
-                    Value::Array(values) => values,
-                    value => vec![value],
-                })
-                .collect(),
-        ),
-        value => value,
-    }
 }
 
 fn operator_value(operator: FilterOperator, value: Value) -> Result<(FilterOperator, Value)> {

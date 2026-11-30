@@ -3,7 +3,7 @@ title: Introduction
 weight: 1
 ---
 
-This private package applies JSON:API-style filters, sorts and includes to native Laravel queries. Keep this guide private. The crate has publishing disabled.
+Apply JSON:API-style filters, sorts and includes to native Laravel queries. Install the crate from Git; it is not published to crates.io.
 
 Start with a native model query and explicit request data:
 

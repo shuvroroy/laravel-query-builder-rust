@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 python3 scripts/check-docs.py
 cargo fmt --all -- --check
 rustfmt --edition 2024 --check tests/migrations/*.rs
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked --all-targets
-cargo test --locked --doc
-RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --all-targets --all-features
+cargo test --locked --doc --all-features
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --features laravel/database-sqlite
