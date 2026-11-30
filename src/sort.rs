@@ -15,6 +15,26 @@ pub(crate) enum DefaultSort<M> {
     Custom(AllowedSort<M>),
 }
 
+impl<M> Clone for DefaultSort<M> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Allowed(name) => Self::Allowed(name.clone()),
+            Self::Custom(sort) => Self::Custom(sort.clone()),
+        }
+    }
+}
+
+impl<M> Clone for AllowedSort<M> {
+    fn clone(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            internal: self.internal.clone(),
+            descending: self.descending,
+            callback: self.callback.clone(),
+        }
+    }
+}
+
 impl<M> AllowedSort<M> {
     pub fn field(name: impl Into<String>) -> Self {
         let name = name.into();

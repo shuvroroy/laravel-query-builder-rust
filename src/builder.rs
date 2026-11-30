@@ -20,6 +20,22 @@ pub struct QueryBuilder<M = ()> {
     projection: Option<Projection<M>>,
 }
 
+impl<M> Clone for QueryBuilder<M> {
+    fn clone(&self) -> Self {
+        Self {
+            subject: self.subject.clone(),
+            request: self.request.clone(),
+            config: self.config.clone(),
+            filters: self.filters.clone(),
+            sorts: self.sorts.clone(),
+            default_sorts: self.default_sorts.clone(),
+            includes: self.includes.clone(),
+            fields: self.fields.clone(),
+            projection: self.projection,
+        }
+    }
+}
+
 impl<M: 'static> QueryBuilder<M> {
     pub fn new(subject: Builder<M>, request: QueryBuilderRequest) -> Self {
         Self {

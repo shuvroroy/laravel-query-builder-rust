@@ -37,6 +37,25 @@ pub struct AllowedFilter<M = ()> {
     delimiter: Option<String>,
 }
 
+impl<M> Clone for AllowedFilter<M> {
+    fn clone(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            internal: self.internal.clone(),
+            kind: match &self.kind {
+                Kind::Exact => Kind::Exact,
+                Kind::Text(condition) => Kind::Text(Arc::clone(condition)),
+                Kind::Operator(operator, any) => Kind::Operator(*operator, *any),
+                Kind::Custom(callback) => Kind::Custom(Arc::clone(callback)),
+            },
+            default: self.default.clone(),
+            ignored: self.ignored.clone(),
+            nullable: self.nullable,
+            delimiter: self.delimiter.clone(),
+        }
+    }
+}
+
 impl<M: 'static> AllowedFilter<M> {
     fn new(name: impl Into<String>, kind: Kind<M>) -> Self {
         let name = name.into();
