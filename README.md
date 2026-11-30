@@ -1,183 +1,68 @@
-# Build Eloquent queries from API requests
+# Build database queries from API requests
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-query-builder-rust/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-query-builder-rust/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE.md)
+Private, unpublished integration with `laravel-rust` 0.1.0. Do not publish this repository, its documentation, or the crate.
 
-Filter, sort and include relationships based on a request. Query parameter names follow the [JSON API specification](https://jsonapi.org/) as closely as possible.
-
-## Support us
-
-[<img src="https://spatie.be/github-ad-image/laravel-query-builder.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/laravel-query-builder)
-
-We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
-
-We highly appreciate you sending us a postcard from your hometown, mentioning which of our package(s) you are using. You'll find our address on [our contact page](https://spatie.be/about-us). We publish all received postcards on [our virtual postcard wall](https://spatie.be/open-source/postcards).
+Apply allowlisted request filters, sorts and includes to Laravel's real `db::Builder<M>`. Laravel owns the database connection, SQL compilation, model hydration, relationship loading and pagination. There is no bundled framework or database adapter.
 
 ## Installation
 
-Requires Rust 1.89 or newer. This package is not published to crates.io. Use a local path dependency:
+Requires Rust 1.99 or newer and a C compiler for SQLite. In your private application:
 
 ```toml
 [dependencies]
+laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false, features = ["database-sqlite"] }
 spatie-query-builder = { path = "../laravel-query-builder-rust" }
 ```
 
-See [installation and setup](docs/installation-setup.md) for configuration.
-
-The `framework/` directory contains the database contracts and SQLite test runtime. No sibling checkout is required. All crates have publishing disabled.
-
 ## Usage
 
-### Filter a query based on a request: `/users?filter[name]=John`:
+Given a Laravel `User` model with `name`, `score` and `posts`, handle `/users?filter[name]=John&sort=-score&include=posts`:
 
 ```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "filter[name]=John");
+use spatie_query_builder::{AllowedFilter, AllowedInclude, QueryBuilder, QueryBuilderRequest};
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/common/mod.rs")); }
+# use fixture::User;
+# tokio::runtime::Runtime::new().unwrap().block_on(async {
+# fixture::app().scope(async || {
+# let request = QueryBuilderRequest::from_query("filter[name]=John&sort=-score&include=posts").unwrap();
 
-let users = QueryBuilder::new(&database, user, request)
-    .allowed_filters(["name"])
-    .get()?;
-# assert_eq!(fixture::ids(&users), [1, 42]);
-# Ok::<(), Error>(())
-```
-
-All users that contain the string "John" in their name.
-
-[Read more about filtering features like: partial filters, exact filters, scope filters, custom filters, ignored values, default filter values, ...](docs/features/filtering.md)
-
-### Grouping multiple filters with OR/AND: `/users?filter[q]=John`:
-
-```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "filter[q]=John");
-
-let users = QueryBuilder::new(&database, user, request)
-    .allowed_filters([
-        AllowedFilter::partial("name"),
-        AllowedFilter::partial("full_name"),
-        AllowedFilter::group_or("q", vec![
-            AllowedFilter::partial("name"),
-            AllowedFilter::partial("full_name"),
-        ])?,
+let users = QueryBuilder::new(User::query(), request)
+    .allowed_filters([AllowedFilter::partial("name", User::name)])
+    .allowed_sorts(["score"])
+    .allowed_includes([
+        AllowedInclude::callback("posts", |query| Ok(query.with(User::posts))),
     ])
-    .get()?;
-# assert_eq!(fixture::ids(&users), [1, 5, 42]);
-# Ok::<(), Error>(())
+    .get()
+    .await?;
+# assert_eq!(users.iter().map(|user| user.id).collect::<Vec<_>>(), [3, 1]);
+# assert_eq!(users[1].posts.len(), 2);
+# Ok::<(), spatie_query_builder::Error>(())
+# }).await.unwrap();
+# });
 ```
 
-`AllowedFilter::group_and()` is also available. Members can be any `AllowedFilter` type and the shorthand value is broadcast to every member.
+In a handler, obtain `request` using `QueryBuilderRequest::from_request(&request)?`, where the argument is `laravel::http::Request`. Only the URL query is read; body input never overrides it. Explicit JSON input is available through `QueryBuilderRequest::new(value)`.
 
-[Read more about the JSON:API Fancy Filters recommendation this feature follows.](https://gist.github.com/e0ipso/efcc4e96ca2aed58e32948e4f70c2460)
+Start from an existing native query to retain application constraints, named connections and eager loads. `build()` returns another native `Builder<M>` so you can use the rest of Laravel's API. Retrieval is asynchronous. `paginate(per_page, page)` returns Laravel's `Paginator<M>`, not a package-specific page type.
 
-### Including relations based on a request: `/users?include=posts`:
+## Filters, relations and fields
 
-```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "include=posts");
+- Exact, operator, default, ignored and nullable values are supported. Text filters take a native typed text column so Laravel handles literal wildcard escaping and database-specific matching.
+- Relationship filters, nested includes and aggregate includes use explicit callbacks with native `has_where`, `with`, `with_count`, `with_sum` and related methods. Request strings never resolve arbitrary model methods.
+- Sparse SQL fields are available on `db::table` queries, returning a native `FromRow` type. Laravel model queries require all model columns, so `allowed_fields` is not available on `QueryBuilder<Model>`.
+- Laravel 0.1.0 has no ORM soft deletes. The former stand-in's automatic soft-delete scopes and `trashed` filter have been removed, not emulated.
 
-let users = QueryBuilder::new(&database, user, request)
-    .allowed_includes(["posts"])
-    .get()?;
-# assert_eq!(users[0]["posts"].as_array().unwrap().len(), 2);
-# Ok::<(), Error>(())
-```
-
-All users with their posts loaded.
-
-[Read more about include features like: including nested relationships, including relationship count, custom includes, ...](docs/features/including-relationships.md)
-
-### Sorting a query based on a request: `/users?sort=id`:
-
-```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "sort=id");
-
-let users = QueryBuilder::new(&database, user, request)
-    .allowed_sorts(["id"])
-    .get()?;
-# assert_eq!(fixture::ids(&users), [1, 2, 3, 4, 5, 6, 42]);
-# Ok::<(), Error>(())
-```
-
-All users sorted by ascending ID.
-
-[Read more about sorting features like: custom sorts, sort direction, ...](docs/features/sorting.md)
-
-### Works together nicely with existing queries:
-
-```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, mut user, request) = fixture::setup("users", "");
-
-let mut query = Select::new("users");
-query.where_equal("active", true);
-
-user.soft_delete = None; // include soft-deleted users
-let mut user_query = QueryBuilder::new(&database, user, request)
-    .subject(query)
-    .allowed_includes(["posts", "permissions"]);
-user_query.query_mut().predicates.push(Predicate::Compare(
-    Expression::column("users.score"),
-    Comparison::Greater,
-    Expression::value(42),
-));
-# assert_eq!(fixture::ids(&user_query.get()?), [1, 42]);
-# Ok::<(), Error>(())
-```
-
-### Selecting fields for a query: `/users?fields[users]=id,email`
-
-```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "fields[users]=id,email");
-
-let users = QueryBuilder::new(&database, user, request)
-    .allowed_fields(["id", "email"])
-    .get()?;
-# assert_eq!(users[0], json!({"id":1,"email":"john@gmail.com"}).as_object().unwrap().clone());
-# Ok::<(), Error>(())
-```
-
-The fetched users will only have their ID and email set.
-
-[Read more about selecting fields.](docs/features/selecting-fields.md)
-
-Start with the [introduction](docs/introduction.md), or read about [filtering](docs/features/filtering.md), [sorting](docs/features/sorting.md), [including relationships](docs/features/including-relationships.md) and [selecting fields](docs/features/selecting-fields.md).
-
-[PARITY.md](PARITY.md) lists PHP compatibility differences and database adapter requirements.
+Read the [guide](docs/introduction.md), [filtering](docs/features/filtering.md), [relationships](docs/features/including-relationships.md), [sparse fields](docs/features/selecting-fields.md) and [pagination](docs/advanced-usage/pagination.md). [PARITY.md](PARITY.md) records migration limits for maintainers.
 
 ## Testing
 
 ```sh
 ./scripts/check
-RUSTUP_TOOLCHAIN=1.89.0 ./scripts/check
-(cd framework && ./scripts/check)
+cargo +1.99.0 test --locked --all-targets
 ./scripts/check-dependencies
 ```
 
-The checks run rustfmt, strict Clippy, tests, executable Markdown examples and API documentation. Dependency checks require `cargo-audit` and `cargo-machete`. For coverage, install `cargo-llvm-cov` and run `cargo llvm-cov --locked --all-targets --summary-only`.
-
-See [all quality checks](docs/testing.md).
-
-## Changelog
-
-Please see [CHANGELOG.md](CHANGELOG.md) for recent changes.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
-
-Using an AI coding agent? Load Apollo's [rust-best-practices skill](https://github.com/apollographql/skills/tree/main/skills/rust-best-practices) when writing or reviewing code in this package.
-
-## Security Vulnerabilities
-
-Report vulnerabilities privately using the instructions in [SECURITY.md](SECURITY.md).
+The suite boots real Laravel applications, runs real migrations against isolated SQLite databases, creates native models, and sends HTTP requests through Laravel's router and middleware. It also checks relationship loading, aggregates, query allowlists, pagination, bound values and the request parser. No framework or database fakes are used. See [testing](docs/testing.md).
 
 ## Credits
 

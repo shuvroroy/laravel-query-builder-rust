@@ -2,23 +2,6 @@ use proptest::prelude::*;
 use spatie_query_builder::*;
 
 #[test]
-fn service_provider_preserves_explicit_configuration_overrides() {
-    use spatie_laravel_contracts::{Runtime, ServiceProvider};
-    let mut app = spatie_laravel_standin::Application::default();
-    app.config_mut()
-        .set("query-builder.delimiter", json!("|"))
-        .unwrap();
-    app.config_mut()
-        .set("query-builder.filter_value_splitting_enabled", json!(false))
-        .unwrap();
-    QueryBuilderServiceProvider.register(&mut app).unwrap();
-    let config = Config::from_runtime(app.config()).unwrap();
-    assert_eq!(config.delimiter, "|");
-    assert!(!config.filter_value_splitting_enabled);
-    assert_eq!(config.parameters.include, "include");
-}
-
-#[test]
 fn request_supports_body_arrays_booleans_nested_fields_and_parameter_names() {
     let request = QueryBuilderRequest::new(json!({"where":{"active":"false","nested":{"yes":"true","zero":"0"}},"order":[12,-7,1.5,true,false,"",null,{"x":1},"name"],"fields":"id,name,posts.id,posts.comments.body"})).unwrap();
     let mut config = Config::default();

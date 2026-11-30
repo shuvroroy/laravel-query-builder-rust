@@ -3,37 +3,25 @@ title: Pagination
 weight: 2
 ---
 
-Use `paginate(per_page, page)` to paginate results:
+`paginate(per_page, page).await` returns Laravel's native `Paginator<M>`. Filters and includes are applied to a native query; Laravel calculates totals and loads each page.
 
 ```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "");
+# use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/common/mod.rs")); }
+# use fixture::User;
+# tokio::runtime::Runtime::new().unwrap().block_on(async {
+# fixture::app().scope(async || {
+let page = QueryBuilder::new(User::query(), QueryBuilderRequest::default())
+    .allowed_sorts(["id"]).default_sort("id")
+    .paginate(2, 2).await?;
 
-let users = QueryBuilder::new(&database, user, request)
-    .paginate(25, 1)?;
-# assert_eq!(users.total, 7);
-# assert_eq!(fixture::ids(&users.data), [1, 2, 3, 4, 5, 6, 42]);
+assert_eq!(page.total(), 5);
+assert_eq!(page.items()[0].id, 3);
 # Ok::<(), Error>(())
+# }).await.unwrap();
+# });
 ```
 
-The page contains `data`, `total`, `per_page`, `current_page` and `last_page`. Both arguments must be positive. Use a stable sort when paginating.
+Page and per-page values must be positive and their offset must fit `u64`. Use a unique sort tie-breaker for deterministic pages. Counting and fetching are separate database queries; use Laravel transactions when a consistent snapshot is needed.
 
-## Adding Parameters to Pagination
-
-The page's `query` field contains the original request parameters. Keep those parameters when your application generates next and previous links:
-
-```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "filter[name]=John");
-
-let users = QueryBuilder::new(&database, user, request)
-    .allowed_filters(["name", "email"])
-    .paginate(25, 1)?;
-# assert_eq!(users.query["filter"]["name"], "John");
-# assert_eq!(fixture::ids(&users.data), [1, 42]);
-# Ok::<(), Error>(())
-```
-
-The application chooses its URLs and page parameter names.
+Inside a real HTTP request, call the paginator's `with_query_string()` to retain query parameters in links, or `appends(...)` for explicit parameters. For native simple/cursor pagination, call `build()?` and then Laravel's `simple_paginate` or `cursor_paginate` directly.

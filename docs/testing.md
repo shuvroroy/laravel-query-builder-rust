@@ -3,37 +3,26 @@ title: Testing
 weight: 99
 ---
 
-Run these checks from the package directory:
+Run from the package directory:
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-cargo test --locked --workspace --all-targets --all-features
-cargo test --locked --workspace --doc --all-features
-cargo doc --locked --workspace --no-deps --all-features
+./scripts/check
+rustup toolchain install 1.99.0 --profile minimal
+cargo +1.99.0 test --locked --all-targets
+cargo +1.99.0 test --locked --doc
 ```
 
-Set `RUSTDOCFLAGS` to `-D warnings` when running the documentation commands. In POSIX shells, prefix each command with `RUSTDOCFLAGS='-D warnings'`. In PowerShell, first run `$env:RUSTDOCFLAGS = '-D warnings'`.
+`check` validates guide links, formatting, strict Clippy, integration tests, executable guide examples and API docs. `tests/common/mod.rs` boots a real Laravel application with `refresh_database`, native model factories via `create!` and migrations from `tests/migrations`. Each application uses an isolated in-memory SQLite database. HTTP tests use Laravel's real request dispatcher, router and middleware without opening a socket. No database adapter or framework fake is used.
 
-Run `./scripts/check` for the package-specific checks, including executable documentation examples. CI also runs the same Cargo checks from the bundled `framework/` workspace.
+Coverage includes URL/body isolation, request allowlists, literal wildcard and SQL-shaped input, exact/boolean/null/default/operator filters, aliases and delimiters, custom callbacks, native subject constraints, sorting, nested and per-parent constrained relations, belongs-to, count/sum, sparse table results and native pagination. Parser property tests check URL encoding round trips.
 
-Check the minimum supported Rust version:
+CI runs the checks on stable Rust for Linux, macOS and Windows, plus Rust 1.99 on Linux. No publish step runs. Private documentation must not be deployed to a public website.
+
+Dependency checks require `cargo-audit` and `cargo-machete`:
 
 ```sh
-rustup toolchain install 1.89.0 --profile minimal
-cargo +1.89.0 test --locked --workspace --all-targets --all-features
-cargo +1.89.0 test --locked --workspace --doc --all-features
+cargo install cargo-audit cargo-machete --locked
+./scripts/check-dependencies
 ```
 
-Check security advisories:
-
-```sh
-cargo install cargo-audit --locked
-cargo audit
-```
-
-Also run these MSRV and audit checks from the `framework/` directory. An audit requires access to the RustSec advisory database.
-
-Install `cargo-machete` with `cargo install cargo-machete --locked`, then run `./scripts/check-dependencies` to audit both lockfiles and check for unused dependencies.
-
-CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. This package and its bundled framework are unpublished; no packaging or release step runs.
+The audit reads the committed lockfile and RustSec advisory database. It does not patch or suppress upstream framework advisories.

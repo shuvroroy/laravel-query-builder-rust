@@ -25,29 +25,15 @@ impl Default for Parameters {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub enum TableNameStrategy {
-    #[serde(rename = "snake_case")]
-    SnakeCase,
-    #[serde(rename = "camelCase")]
-    CamelCase,
-    #[serde(rename = "none")]
-    None,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub parameters: Parameters,
     pub delimiter: String,
     pub filter_value_splitting_enabled: bool,
-    pub suffixes: BTreeMap<String, String>,
     pub disable_invalid_filter_query_exception: bool,
     pub disable_invalid_sort_query_exception: bool,
     pub disable_invalid_include_query_exception: bool,
-    pub convert_relation_names_to_snake_case_plural: bool,
-    pub convert_relation_table_name_strategy: Option<TableNameStrategy>,
-    pub convert_field_names_to_snake_case: bool,
 }
 
 impl Default for Config {
@@ -56,47 +42,10 @@ impl Default for Config {
             parameters: Parameters::default(),
             delimiter: ",".into(),
             filter_value_splitting_enabled: true,
-            suffixes: [
-                ("count", "Count"),
-                ("exists", "Exists"),
-                ("min", "Min"),
-                ("max", "Max"),
-                ("sum", "Sum"),
-                ("avg", "Avg"),
-            ]
-            .into_iter()
-            .map(|(key, value)| (key.into(), value.into()))
-            .collect(),
             disable_invalid_filter_query_exception: false,
             disable_invalid_sort_query_exception: false,
             disable_invalid_include_query_exception: false,
-            convert_relation_names_to_snake_case_plural: true,
-            convert_relation_table_name_strategy: None,
-            convert_field_names_to_snake_case: false,
         }
-    }
-}
-
-impl Config {
-    pub fn from_runtime(config: &dyn spatie_laravel_contracts::Config) -> Result<Self> {
-        Ok(serde_json::from_value(
-            config
-                .get("query-builder")
-                .unwrap_or(Value::Object(Map::new())),
-        )?)
-    }
-    pub(crate) fn suffix(&self, kind: &str) -> &str {
-        self.suffixes
-            .get(kind)
-            .map(String::as_str)
-            .unwrap_or(match kind {
-                "count" => "Count",
-                "exists" => "Exists",
-                "min" => "Min",
-                "max" => "Max",
-                "sum" => "Sum",
-                _ => "Avg",
-            })
     }
 }
 
@@ -107,6 +56,11 @@ pub struct QueryBuilderRequest {
 }
 
 impl QueryBuilderRequest {
+    /// Read query parameters from a real Laravel request; body input is not merged.
+    pub fn from_request(request: &laravel::http::Request) -> Result<Self> {
+        Self::from_query(request.uri().query().unwrap_or_default())
+    }
+
     pub fn new(data: Value) -> Result<Self> {
         match data {
             Value::Object(data) => Ok(Self { data }),
@@ -269,7 +223,7 @@ fn parts(value: &Value, delimiter: &str) -> Vec<String> {
     }
 }
 
-fn booleans(value: Value) -> Value {
+pub(crate) fn booleans(value: Value) -> Value {
     match value {
         Value::String(ref text) if text == "true" => Value::Bool(true),
         Value::String(ref text) if text == "false" => Value::Bool(false),

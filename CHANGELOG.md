@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Keep relationship filters correlated when a subject uses an alias that overlaps generated relation aliases.
-- Add request parsing, allowlisted filters, sorts, relationship includes, aggregates and sparse fields.
-- Add explicit extension traits, framework configuration defaults, typed results and pagination.
-- Cover nested, pivot, through and polymorphic relationships using backend-neutral framework contracts.
-- Add SQLite integration tests, property-based checks and executable documentation.
+- Replace the bundled framework stand-in with real `laravel-rust` 0.1.0 queries, models, relations, HTTP requests, migrations and pagination.
+- Make retrieval asynchronous and expose native typed relation callbacks.
+- Limit sparse SQL projection to table queries; remove emulated soft deletes.
+- Test the integration against real SQLite and Laravel HTTP dispatch.
+- Raise the minimum Rust version to 1.99. Keep this repository and its docs private and unpublished.

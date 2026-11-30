@@ -3,23 +3,24 @@ title: Extending query builder
 weight: 1
 ---
 
-Start from an existing `Select` with `.subject()`. Existing predicates, joins, fields and ordering remain available:
+Pass an existing native query into `QueryBuilder::new`. Existing constraints, joins, named connections, limits and eager loads remain on it. Requested or default sorting replaces existing ordering.
 
 ```rust
-use spatie_query_builder::*;
-# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/docs/fixture.rs")); }
-# let (database, user, request) = fixture::setup("users", "");
+# use spatie_query_builder::*;
+# mod fixture { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/common/mod.rs")); }
+# use fixture::User;
+# tokio::runtime::Runtime::new().unwrap().block_on(async {
+# fixture::app().scope(async || {
+let query = QueryBuilder::new(
+    User::query().filter(User::active.eq(true)),
+    QueryBuilderRequest::default(),
+).build()?;
 
-let mut query = Select::new("users");
-query.where_equal("id", 42);
-
-let user = QueryBuilder::new(&database, user, request)
-    .subject(query)
-    .allowed_includes(["posts"])
-    .where_equal("activated", true)
-    .first()?;
-# assert_eq!(user.unwrap()["id"], 42);
+let users = query.filter(User::score.gt(50)).get().await?;
+# assert_eq!(users[0].id, 3);
 # Ok::<(), Error>(())
+# }).await.unwrap();
+# });
 ```
 
-Use `query_mut()` to edit the subject directly, `build()` to inspect the resulting query, or `clone()` to reuse a configured builder. Implement `Filter`, `Sort` or `Include` for reusable query behavior.
+Filter, sort and include callbacks take ownership of a native builder and return `Result<Builder<M>>`. Propagate validation failures as package errors and database failures as `Error::Framework`. Do not reconstruct the subject from its table name, which would discard its connection and application constraints.

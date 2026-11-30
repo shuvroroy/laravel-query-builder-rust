@@ -2,5 +2,4 @@
 set -eu
 cd "$(dirname "$0")/.."
 cargo audit --deny warnings --file Cargo.lock
-cargo audit --deny warnings --file framework/Cargo.lock
 cargo machete

@@ -6,14 +6,13 @@ mod include;
 mod request;
 mod sort;
 
-pub use builder::{Page, QueryBuilder};
-pub use filter::{AllowedFilter, Filter, FilterContext, FilterOperator};
-pub use include::{AllowedInclude, Include};
-pub use request::{Config, Parameters, QueryBuilderRequest, TableNameStrategy};
+pub use builder::QueryBuilder;
+pub use filter::{AllowedFilter, FilterOperator};
+pub use include::AllowedInclude;
+pub use laravel::db::{Builder, col};
+pub use request::{Config, Parameters, QueryBuilderRequest};
 pub use serde_json::{Value, json};
-pub use sort::{AllowedSort, Sort};
-pub use spatie_laravel_contracts::database::Attributes;
-pub use spatie_laravel_contracts::relational::*;
+pub use sort::AllowedSort;
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -29,23 +28,15 @@ pub enum Error {
     InvalidFilterValue(String),
     #[error("invalid query: {0}")]
     InvalidQuery(String),
-    #[error(transparent)]
-    Framework(#[from] spatie_laravel_contracts::Error),
+    #[error("{0}")]
+    Framework(laravel::Error),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
 }
 
-/// Register package configuration without binding a global request or database.
-pub struct QueryBuilderServiceProvider;
-
-impl spatie_laravel_contracts::ServiceProvider for QueryBuilderServiceProvider {
-    fn register(
-        &self,
-        runtime: &mut dyn spatie_laravel_contracts::Runtime,
-    ) -> spatie_laravel_contracts::Result<()> {
-        runtime
-            .config_mut()
-            .defaults("query-builder", serde_json::to_value(Config::default())?)
+impl From<laravel::Error> for Error {
+    fn from(error: laravel::Error) -> Self {
+        Self::Framework(error)
     }
 }
 
