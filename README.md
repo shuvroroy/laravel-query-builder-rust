@@ -2,7 +2,9 @@
 
 Build allowlisted queries with `laravel-rust` 0.1.0. This crate is not published to crates.io.
 
-Apply allowlisted request filters, sorts and includes to Laravel's real `db::Builder<M>`. Laravel owns the database connection, SQL compilation, model hydration, relationship loading and pagination. There is no bundled framework or database adapter.
+- Apply allowlisted request filters, sorts and includes to Laravel's `db::Builder<M>`.
+- Keep native database connections, model hydration, relationship loading and pagination.
+- Configure queries with consuming fluent methods and explicit request data.
 
 ## Installation
 
@@ -41,18 +43,41 @@ let users = QueryBuilder::new(User::query(), request)
 # });
 ```
 
-In a handler, obtain `request` using `QueryBuilderRequest::from_request(&request)?`, where the argument is `laravel::http::Request`. Only the URL query is read; body input never overrides it. Explicit JSON input is available through `QueryBuilderRequest::new(value)`.
+- In a handler, obtain `request` using `QueryBuilderRequest::from_request(&request)?`, where the argument is `laravel::http::Request`. Only the URL query is read; body input never overrides it.
+- Use `QueryBuilderRequest::new(value)` for explicit JSON input.
 
-Start from an existing native query to retain application constraints, named connections and eager loads. `build()` returns another native `Builder<M>` so you can use the rest of Laravel's API. Retrieval is asynchronous. `paginate(per_page, page)` returns Laravel's `Paginator<M>`, not a package-specific page type.
+- Start from an existing native query to retain application constraints, named connections and eager loads.
+- `build()` returns a native `Builder<M>` for further operations. Retrieval is asynchronous.
+- `paginate(per_page, page)` returns Laravel's `Paginator<M>`.
 
 ## Filters, relations and fields
 
 - Exact, operator, default, ignored and nullable values are supported. Text filters take a native typed text column so Laravel handles literal wildcard escaping and database-specific matching.
 - Relationship filters, nested includes and aggregate includes use explicit callbacks with native `has_where`, `with`, `with_count`, `with_sum` and related methods. Request strings never resolve arbitrary model methods.
 - Sparse SQL fields are available on `db::table` queries, returning a native `FromRow` type. Laravel model queries require all model columns, so `allowed_fields` is not available on `QueryBuilder<Model>`.
-- Laravel 0.1.0 has no ORM soft deletes. The former stand-in's automatic soft-delete scopes and `trashed` filter have been removed, not emulated.
+- Laravel 0.1.0 has no ORM soft deletes or built-in `trashed` filter.
 
-The Cargo package is `spatie-laravel-query-builder`; Rust imports remain `spatie_query_builder`. The application selects its database driver. SQLite is enabled only for this package's tests. Configuration stays caller-owned: use `Config::from_env` with Laravel's `Env`, optionally store it with `config.set`, then pass it to `.config(...)`. No provider or package installation command is needed.
+## Configuration
+
+- The Cargo package is `spatie-laravel-query-builder`; Rust imports use `spatie_query_builder`.
+- The application selects its database driver. SQLite is enabled only for this package's tests.
+- Settings stay caller-owned. Use `Config::default()` or `Config::from_env`, then pass them to `.config(...)`.
+- For shared settings, register the optional package-tools provider. Application configuration can override its defaults:
+
+```rust
+use laravel::Application;
+use spatie_query_builder::{Config, service_provider};
+
+let app = Application::configure()
+    .with_providers(|providers| {
+        providers.add(service_provider());
+    })
+    .create();
+# assert_eq!(app.config().section::<Config>().delimiter, ",");
+```
+
+- Read the section inside an application context with `laravel::config().section::<Config>().clone()` and pass it to `.config(...)`.
+- Match typed `Error` variants to handle rejected names, malformed requests or invalid filter values. `Error::Framework` retains the native Laravel error and its chain.
 
 Read the [guide](docs/introduction.md), [filtering](docs/features/filtering.md), [relationships](docs/features/including-relationships.md), [sparse fields](docs/features/selecting-fields.md) and [pagination](docs/advanced-usage/pagination.md).
 
@@ -64,11 +89,14 @@ cargo +1.99.0 test --locked --all-targets
 ./scripts/check-dependencies
 ```
 
-The suite boots real Laravel applications, runs real migrations against isolated SQLite databases, creates native models, and sends HTTP requests through Laravel's router and middleware. It also checks relationship loading, aggregates, query allowlists, pagination, bound values and the request parser. No framework or database fakes are used. See [testing](docs/testing.md).
+- Tests boot Laravel applications, run migrations against isolated SQLite databases and send HTTP requests through Laravel's router and middleware.
+- Public API tests cover relationship loading, aggregates, query allowlists, pagination, bound values and the request parser. No framework or database fakes are used.
+- All Rust examples in the README and guides run as doctests. See [testing](docs/testing.md).
 
 ## Credits
 
 - [Freek Van der Herten](https://github.com/freekmurze)
+- [Original package contributors](https://github.com/spatie/laravel-query-builder/graphs/contributors)
 - [All contributors](https://github.com/spatie/laravel-query-builder-rust/graphs/contributors)
 
 ## License

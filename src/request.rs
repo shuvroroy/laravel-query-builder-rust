@@ -1,7 +1,7 @@
 use crate::{Config, Error, Result};
 use laravel::str::Str;
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 /// Explicit request data: works with query strings or already-parsed HTTP bodies.
 #[derive(Debug, Clone, Default)]
@@ -11,16 +11,31 @@ pub struct QueryBuilderRequest {
 
 impl QueryBuilderRequest {
     /// Read query parameters from a real Laravel request; body input is not merged.
+    ///
+    /// # Errors
+    /// Returns the same parsing errors as [`Self::from_query`].
     pub fn from_request(request: &laravel::http::Request) -> Result<Self> {
         Self::from_query(request.uri().query().unwrap_or_default())
     }
 
+    /// Use an explicit JSON object as request data.
+    ///
+    /// # Errors
+    /// Returns [`Error::ExpectedRequestObject`] for non-object input.
     pub fn new(data: Value) -> Result<Self> {
         match data {
             Value::Object(data) => Ok(Self { data }),
-            _ => Err(Error::InvalidQuery("request data must be an object".into())),
+            _ => Err(Error::ExpectedRequestObject),
         }
     }
+
+    /// Parse URL-encoded parameters, including bracketed objects and arrays.
+    ///
+    /// A leading `?` is optional. Duplicate keys keep the last value. Parameters
+    /// may have at most 32 path components and array indexes up to 10,000.
+    ///
+    /// # Errors
+    /// Returns an error for malformed brackets, excessive nesting or invalid array indexes.
     pub fn from_query(query: &str) -> Result<Self> {
         let mut value = Value::Object(Map::new());
         for (key, item) in form_urlencoded::parse(query.trim_start_matches('?').as_bytes()) {
@@ -35,24 +50,28 @@ impl QueryBuilderRequest {
             }
             while !rest.is_empty() {
                 let Some(tail) = rest.strip_prefix('[') else {
-                    return Err(Error::InvalidQuery("malformed bracket parameter".into()));
+                    return Err(Error::MalformedParameter);
                 };
                 let Some(index) = tail.find(']') else {
-                    return Err(Error::InvalidQuery("unclosed bracket parameter".into()));
+                    return Err(Error::UnclosedParameter);
                 };
                 parts.push(&tail[..index]);
                 rest = &tail[index + 1..];
                 if parts.len() > 32 {
-                    return Err(Error::InvalidQuery("parameter nesting exceeds 32".into()));
+                    return Err(Error::ParameterNestingTooDeep);
                 }
             }
             insert(&mut value, &parts, Value::String(item.into_owned()))?;
         }
         Self::new(value)
     }
+
+    /// Borrow the original data without filter normalization or list splitting.
     pub fn data(&self) -> &Map<String, Value> {
         &self.data
     }
+
+    /// Read filters, recursively converting `"true"` and `"false"` to booleans.
     pub fn filters(&self, config: &Config) -> Map<String, Value> {
         let value = config
             .parameters
@@ -73,15 +92,24 @@ impl QueryBuilderRequest {
             })
             .unwrap_or_default()
     }
+
+    /// Read sort names in request order, retaining descending `-` prefixes.
     pub fn sorts(&self, config: &Config) -> Vec<String> {
         self.parts(&config.parameters.sort, config)
     }
+
+    /// Read include names using the configured delimiter.
     pub fn includes(&self, config: &Config) -> Vec<String> {
         self.parts(&config.parameters.include, config)
     }
+
+    /// Read append names for application-owned response serialization.
+    ///
+    /// Query builders do not apply these names to database queries.
     pub fn appends(&self, config: &Config) -> Vec<String> {
         self.parts(&config.parameters.append, config)
     }
+
     fn parts(&self, name: &str, config: &Config) -> Vec<String> {
         parts(
             self.data.get(name).unwrap_or(&Value::Null),
@@ -91,6 +119,8 @@ impl QueryBuilderRequest {
         .filter(|value| !value.is_empty() && value != "0")
         .collect()
     }
+
+    /// Read fields grouped by table; `_` contains unqualified field names.
     pub fn fields(&self, config: &Config) -> BTreeMap<String, Vec<String>> {
         let mut fields = BTreeMap::<String, Vec<String>>::new();
         let Some(value) = self.data.get(&config.parameters.fields) else {
@@ -143,56 +173,55 @@ fn insert(target: &mut Value, parts: &[&str], value: Value) -> Result<()> {
     }
     let part = parts[0];
     if part.is_empty() || part.bytes().all(|byte| byte.is_ascii_digit()) {
-        if !target.is_array() {
+        let Value::Array(items) = target else {
             *target = Value::Array(vec![]);
-        }
-        let items = target.as_array_mut().unwrap();
+            return insert(target, parts, value);
+        };
         let index = if part.is_empty() {
             items.len()
         } else {
             part.parse::<usize>()
-                .map_err(|_| Error::InvalidQuery("invalid array index".into()))?
+                .map_err(|_| Error::InvalidArrayIndex)?
         };
         if index > 10_000 {
-            return Err(Error::InvalidQuery(
-                "parameter array index exceeds 10000".into(),
-            ));
+            return Err(Error::ArrayIndexTooLarge);
         }
         items.resize(items.len().max(index + 1), Value::Null);
         return insert(&mut items[index], &parts[1..], value);
     }
-    if !target.is_object() {
+    let Value::Object(object) = target else {
         *target = Value::Object(Map::new());
-    }
+        return insert(target, parts, value);
+    };
     insert(
-        target
-            .as_object_mut()
-            .unwrap()
-            .entry(part)
-            .or_insert(Value::Null),
+        object.entry(part).or_insert(Value::Null),
         &parts[1..],
         value,
     )
 }
 
-pub(crate) fn scalar(value: &Value) -> Option<String> {
+pub(crate) fn scalar(value: &Value) -> Option<Cow<'_, str>> {
     match value {
-        Value::String(value) => Some(value.clone()),
+        Value::String(value) => Some(Cow::Borrowed(value)),
         Value::Bool(value) => Some(if *value { "1" } else { "" }.into()),
-        Value::Number(value) => Some(value.to_string()),
+        Value::Number(value) => Some(Cow::Owned(value.to_string())),
         _ => None,
     }
 }
 
 fn parts(value: &Value, delimiter: &str) -> Vec<String> {
     if let Value::Array(values) = value {
-        return values.iter().filter_map(scalar).collect();
+        return values
+            .iter()
+            .filter_map(scalar)
+            .map(Cow::into_owned)
+            .collect();
     }
     let Some(value) = scalar(value).filter(|value| !value.is_empty()) else {
         return vec![];
     };
     if delimiter.is_empty() {
-        vec![value]
+        vec![value.into_owned()]
     } else {
         value.split(delimiter).map(str::to_owned).collect()
     }

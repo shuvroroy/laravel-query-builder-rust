@@ -3,7 +3,9 @@ title: Sorting
 weight: 2
 ---
 
-`sort=name,-score` sorts ascending by name, then descending by score. Names must be registered in `allowed_sorts`. Requested sorting replaces the subject's existing ordering. With no requested or default sorting, the subject's ordering remains unchanged.
+- `sort=name,-score` sorts ascending by name, then descending by score.
+- Register names in `allowed_sorts`.
+- Requested sorting replaces the subject's existing ordering. With no requested or default sorting, the subject's ordering remains unchanged.
 
 ```rust
 # use spatie_query_builder::*;
@@ -21,9 +23,12 @@ let users = QueryBuilder::new(User::query(), QueryBuilderRequest::default())
 # });
 ```
 
-Default sorts use the same allowlist and callbacks as requested sorts. Chain `default_sort` for tie-breakers. `AllowedSort::callback(name, |query, descending| ...)` supports native expressions such as `User::posts.count().desc()` without introducing package SQL expressions.
+- Default sorts use the same allowlist and callbacks as requested sorts. Chain `default_sort` for tie-breakers.
+- `AllowedSort::callback(name, |query, descending| ...)` supports native expressions such as `User::posts.count().desc()`.
 
-An application-owned default can remain unavailable to clients. Use `default_sort_with(AllowedSort::field("-score"))`, or pass a callback descriptor. It does not add the name to `allowed_sorts`. On a callback descriptor, `.descending()` selects its default direction. An explicit request sort suppresses all defaults and uses the request's direction.
+- To keep an application-owned default unavailable to clients, use `default_sort_with(AllowedSort::field("-score"))` or pass a callback descriptor. It does not add the name to `allowed_sorts`.
+- On a callback descriptor, `.descending()` selects its default direction.
+- An explicit request sort suppresses all defaults and uses the request's direction.
 
 ```rust
 # use spatie_query_builder::*;

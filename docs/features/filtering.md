@@ -3,7 +3,9 @@ title: Filtering
 weight: 1
 ---
 
-Filters must be registered with `allowed_filters`. Unknown names return `Error::NotAllowed` before application callbacks run. Different filters are combined with AND.
+- Register filters with `allowed_filters`.
+- Unknown names return `Error::NotAllowed` before application callbacks run.
+- Different filters combine with AND.
 
 ```rust
 # use spatie_query_builder::*;
@@ -31,13 +33,21 @@ let users = QueryBuilder::new(User::query(), request)
 - `exact(name)` uses equality for scalar values and OR for lists. `.internal_name("users.name")` maps the public exact/operator name to a native SQL column. Text filters already name their typed column, so no internal-name override is needed for them.
 - `operator(name, operator)` accepts `Equal`, `NotEqual`, `LessThan`, `GreaterThan`, `LessThanOrEqual`, `GreaterThanOrEqual`, or `Dynamic`. Dynamic strings recognize `<=`, `>=`, `<>`, `<`, `>`, `=`. Operator lists combine with AND; `.or_values()` uses OR. Ordered null comparisons are errors.
 
-`.default(value)` applies only when the filter is absent. `.unset_default()` removes it without changing explicit request handling or nullability. `.ignore(values)` accumulates ignored values across calls and removes them recursively from lists and objects. Values use JSON equality after normalizing `"true"` and `"false"` into booleans. Other scalar types are not coerced. Callbacks retain nested objects, object keys and list shape, even if only one list item survives. Entirely ignored or empty collections apply no filter.
+- `.default(value)` applies only when the filter is absent. `.unset_default()` removes it without changing explicit request handling or nullability.
+- `.ignore(values)` accumulates ignored values across calls and removes them recursively from lists and objects.
+- Values use JSON equality after normalizing `"true"` and `"false"` into booleans. Other scalar types are not coerced.
+- Callbacks retain nested objects, object keys and list shape, even if only one list item survives. Entirely ignored or empty collections apply no filter.
 
-`.nullable()` converts empty strings into null values; otherwise explicit null values are ignored. Exact and equality/inequality operator filters turn those null values into SQL null comparisons. Text filters require non-null scalar values; use a callback for nullable text behavior. Text lists skip empty and malformed members rather than broadening the search. `.default(null)` also enables nullable behavior. Filter lists split on commas unless configuration or `.delimiter(...)` changes it. Boolean strings are normalized after splitting too, so `filter[active]=true,false` matches either boolean value.
+- `.nullable()` converts empty strings into null values; otherwise explicit null values are ignored. `.default(null)` also enables nullable behavior.
+- Exact and equality/inequality operator filters turn null values into SQL null comparisons. Ordered null comparisons return `Error::OrderedNullComparison`.
+- Text filters require non-null scalar values; use a callback for nullable text behavior. Text lists skip empty and malformed members rather than broadening the search.
+- Filter lists split on commas unless configuration or `.delimiter(...)` changes it. Boolean strings are normalized after splitting too, so `filter[active]=true,false` matches either boolean value.
 
 ## Custom filters, scopes and groups
 
-Callbacks receive a native builder and the normalized JSON value, returning `Result<Builder<Model>>`. Parse and validate application-specific values in the callback. Compose native conditions using `&` and `|`; an application scope can be an ordinary function that accepts and returns the native builder.
+- Callbacks receive a native builder and the normalized JSON value, returning `Result<Builder<Model>>`.
+- Parse and validate application-specific values in the callback. JSON conversion errors propagate through `Error::Json` using `?`.
+- Compose native conditions using `&` and `|`. An application scope can be an ordinary function that accepts and returns the native builder.
 
 For example, a callback can use `query.has_where(User::posts, Post::title.eq(title))` for a related title, or `query.filter(User::name.contains(text) | User::nickname.contains(text))` for an OR group. Related names are explicitly registered; dotted strings never automatically resolve model methods. See [relationships](including-relationships.md).
 

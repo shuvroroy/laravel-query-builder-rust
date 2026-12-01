@@ -1,13 +1,19 @@
 use laravel::config::Env;
 use serde::{Deserialize, Serialize};
 
+/// Request parameter names. Set `filter` to `None` for top-level filters.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Parameters {
+    /// Filter object name; defaults to `filter`.
     pub filter: Option<String>,
+    /// Sort list name; defaults to `sort`.
     pub sort: String,
+    /// Include list name; defaults to `include`.
     pub include: String,
+    /// Sparse field selection name; defaults to `fields`.
     pub fields: String,
+    /// Application response append list name; defaults to `append`.
     pub append: String,
 }
 
@@ -27,12 +33,19 @@ impl Default for Parameters {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// Names used when extracting request values.
     pub parameters: Parameters,
+    /// List separator; defaults to `,`. An empty string disables splitting.
     pub delimiter: String,
+    /// Split filter strings into lists; defaults to `true`.
     pub filter_value_splitting_enabled: bool,
+    /// Ignore unknown filter names instead of rejecting them; defaults to `false`.
     pub disable_invalid_filter_query_exception: bool,
+    /// Ignore unknown sort names instead of rejecting them; defaults to `false`.
     pub disable_invalid_sort_query_exception: bool,
+    /// Ignore unknown include names instead of rejecting them; defaults to `false`.
     pub disable_invalid_include_query_exception: bool,
+    /// Convert requested field names before allowlist validation; defaults to `false`.
     pub convert_field_names_to_snake_case: bool,
 }
 

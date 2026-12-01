@@ -3,7 +3,8 @@ title: Pagination
 weight: 2
 ---
 
-`paginate(per_page, page).await` returns Laravel's native `Paginator<M>`. Filters and includes are applied to a native query; Laravel calculates totals and loads each page.
+- `paginate(per_page, page).await` returns Laravel's native `Paginator<M>`.
+- Filters and includes apply to a native query. Laravel calculates totals and loads each page.
 
 ```rust
 # use spatie_query_builder::*;
@@ -22,6 +23,9 @@ assert_eq!(page.items()[0].id, 3);
 # });
 ```
 
-Page and per-page values must be positive and their offset must fit `u64`. Use a unique sort tie-breaker for deterministic pages. Counting and fetching are separate database queries; use Laravel transactions when a consistent snapshot is needed.
+- Page and per-page values must be positive and their offset must fit `u64`; otherwise the query returns `Error::InvalidPagination`.
+- Use a unique sort tie-breaker for deterministic pages.
+- Counting and fetching are separate database queries. Use Laravel transactions when a consistent snapshot is needed.
 
-Inside a real HTTP request, call the paginator's `with_query_string()` to retain query parameters in links, or `appends(...)` for explicit parameters. For native simple/cursor pagination, call `build()?` and then Laravel's `simple_paginate` or `cursor_paginate` directly.
+- Inside an HTTP request, call the paginator's `with_query_string()` to retain query parameters in links, or `appends(...)` for explicit parameters.
+- For simple/cursor pagination, call `build()?` and then Laravel's `simple_paginate` or `cursor_paginate` directly.

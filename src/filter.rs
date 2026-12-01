@@ -1,24 +1,16 @@
 use crate::{Builder, Config, Error, Result, Value, col, request::scalar};
 use laravel::{
-    db::{self, Condition, Expr},
+    db::{self, Condition},
     model::Column,
 };
-use std::sync::Arc;
+use std::{fmt, sync::Arc};
 
+mod operator;
 mod value;
 
-type Filter<M> = Arc<dyn Fn(Builder<M>, &Value) -> Result<Builder<M>> + Send + Sync>;
+pub use operator::FilterOperator;
 
-#[derive(Debug, Clone, Copy)]
-pub enum FilterOperator {
-    Equal,
-    NotEqual,
-    LessThan,
-    GreaterThan,
-    LessThanOrEqual,
-    GreaterThanOrEqual,
-    Dynamic,
-}
+type Filter<M> = Arc<dyn Fn(Builder<M>, &Value) -> Result<Builder<M>> + Send + Sync>;
 
 enum Kind<M> {
     Exact,
@@ -27,6 +19,10 @@ enum Kind<M> {
     Custom(Filter<M>),
 }
 
+/// A public filter name and its SQL or callback behavior.
+///
+/// Clones share callback captures, but keep independent settings.
+#[must_use]
 pub struct AllowedFilter<M = ()> {
     pub(crate) name: String,
     internal: String,
@@ -35,6 +31,17 @@ pub struct AllowedFilter<M = ()> {
     ignored: Vec<Value>,
     nullable: bool,
     delimiter: Option<String>,
+}
+
+impl<M> fmt::Debug for AllowedFilter<M> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AllowedFilter")
+            .field("name", &self.name)
+            .field("internal", &self.internal)
+            .field("nullable", &self.nullable)
+            .field("delimiter", &self.delimiter)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<M> Clone for AllowedFilter<M> {
@@ -69,63 +76,92 @@ impl<M: 'static> AllowedFilter<M> {
             delimiter: None,
         }
     }
+
+    /// Match a scalar with equality, or any member of a list.
     pub fn exact(name: impl Into<String>) -> Self {
         Self::new(name, Kind::Exact)
     }
+
+    /// Match literal text anywhere in a typed column, escaping SQL wildcards.
     pub fn partial<C: 'static>(name: impl Into<String>, column: Column<C, String>) -> Self {
         Self::new(
             name,
             Kind::Text(Arc::new(move |text| column.contains(text))),
         )
     }
+
+    /// Match a literal prefix in a typed text column.
     pub fn begins_with<C: 'static>(name: impl Into<String>, column: Column<C, String>) -> Self {
         Self::new(
             name,
             Kind::Text(Arc::new(move |text| column.starts_with(text))),
         )
     }
+
+    /// Match a literal suffix in a typed text column.
     pub fn ends_with<C: 'static>(name: impl Into<String>, column: Column<C, String>) -> Self {
         Self::new(
             name,
             Kind::Text(Arc::new(move |text| column.ends_with(text))),
         )
     }
+
+    /// Compare values with the given operator, combining list members with AND.
     pub fn operator(name: impl Into<String>, operator: FilterOperator) -> Self {
         Self::new(name, Kind::Operator(operator, false))
     }
+
+    /// Apply an application callback to the normalized value.
+    ///
+    /// Callback errors propagate unchanged from query execution. Clones share the callback.
     pub fn callback(
         name: impl Into<String>,
         callback: impl Fn(Builder<M>, &Value) -> Result<Builder<M>> + Send + Sync + 'static,
     ) -> Self {
         Self::new(name, Kind::Custom(Arc::new(callback)))
     }
+
+    /// Map an exact or operator filter to a trusted SQL column name.
+    ///
+    /// Text filters use their typed column; callbacks own their column selection.
     pub fn internal_name(mut self, column: impl Into<String>) -> Self {
         self.internal = column.into();
         self
     }
+
+    /// Apply this value only when the filter is absent. Null enables nullability.
     pub fn default(mut self, value: impl Into<Value>) -> Self {
         let value = value.into();
         self.nullable |= value.is_null();
         self.default = Some(value);
         self
     }
+
     /// Remove a default without changing explicit request handling or nullability.
     pub fn unset_default(mut self) -> Self {
         self.default = None;
         self
     }
+
+    /// Retain null values and convert empty strings to null.
     pub fn nullable(mut self) -> Self {
         self.nullable = true;
         self
     }
+
+    /// Accumulate values to remove recursively before applying this filter.
     pub fn ignore(mut self, values: impl IntoIterator<Item = Value>) -> Self {
         value::extend_ignored(&mut self.ignored, values);
         self
     }
+
+    /// Override list splitting for this filter; an empty separator disables it.
     pub fn delimiter(mut self, delimiter: impl Into<String>) -> Self {
         self.delimiter = Some(delimiter.into());
         self
     }
+
+    /// Combine operator list members with OR. Other filter types are unchanged.
     pub fn or_values(mut self) -> Self {
         if let Kind::Operator(_, any) = &mut self.kind {
             *any = true;
@@ -167,34 +203,13 @@ impl<M: 'static> AllowedFilter<M> {
         }
         let mut conditions = vec![];
         for value in values {
-            let column = col(&self.internal);
             conditions.push(match &self.kind {
-                Kind::Exact => column.eq(expression(&value)?),
+                Kind::Exact => col(&self.internal).eq(value::expression(value)?),
                 Kind::Text(condition) => {
-                    let text = scalar(&value)
-                        .ok_or_else(|| Error::InvalidFilterValue(value.to_string()))?;
+                    let text = scalar(&value).ok_or(Error::ExpectedText)?;
                     condition(&text)
                 }
-                Kind::Operator(operator, _) => {
-                    let (operator, value) = operator_value(*operator, value)?;
-                    if value.is_null()
-                        && !matches!(operator, FilterOperator::Equal | FilterOperator::NotEqual)
-                    {
-                        return Err(Error::InvalidFilterValue(
-                            "null only supports equality operators".into(),
-                        ));
-                    }
-                    let value = expression(&value)?;
-                    match operator {
-                        FilterOperator::Equal => column.eq(value),
-                        FilterOperator::NotEqual => column.ne(value),
-                        FilterOperator::LessThan => column.lt(value),
-                        FilterOperator::GreaterThan => column.gt(value),
-                        FilterOperator::LessThanOrEqual => column.le(value),
-                        FilterOperator::GreaterThanOrEqual => column.ge(value),
-                        FilterOperator::Dynamic => unreachable!(),
-                    }
-                }
+                Kind::Operator(operator, _) => operator.condition(&self.internal, value)?,
                 Kind::Custom(_) => unreachable!(),
             });
         }
@@ -206,52 +221,4 @@ impl<M: 'static> AllowedFilter<M> {
             }),
         )
     }
-}
-
-fn expression(value: &Value) -> Result<Expr> {
-    Ok(match value {
-        Value::Null => db::expr(None::<String>),
-        Value::Bool(value) => db::expr(*value),
-        Value::String(value) => db::expr(value.clone()),
-        Value::Number(value) if value.is_i64() => db::expr(value.as_i64()),
-        Value::Number(value) if value.is_u64() => db::expr(value.as_u64()),
-        Value::Number(value) => db::expr(value.as_f64()),
-        _ => {
-            return Err(Error::InvalidFilterValue(
-                "expected a scalar filter value".into(),
-            ));
-        }
-    })
-}
-
-fn operator_value(operator: FilterOperator, value: Value) -> Result<(FilterOperator, Value)> {
-    if !matches!(operator, FilterOperator::Dynamic) {
-        return Ok((operator, value));
-    }
-    if value.is_null() {
-        return Ok((FilterOperator::Equal, value));
-    }
-    let text = value.as_str().ok_or_else(|| {
-        Error::InvalidFilterValue("dynamic operators require a string or null".into())
-    })?;
-    for (prefix, operator) in [
-        ("<=", FilterOperator::LessThanOrEqual),
-        (">=", FilterOperator::GreaterThanOrEqual),
-        ("<>", FilterOperator::NotEqual),
-        ("<", FilterOperator::LessThan),
-        (">", FilterOperator::GreaterThan),
-        ("=", FilterOperator::Equal),
-    ] {
-        if let Some(text) = text.strip_prefix(prefix) {
-            return Ok((
-                operator,
-                if text.is_empty() {
-                    Value::Null
-                } else {
-                    Value::String(text.into())
-                },
-            ));
-        }
-    }
-    Ok((FilterOperator::Equal, value))
 }

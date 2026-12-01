@@ -3,7 +3,8 @@ title: Selecting fields
 weight: 4
 ---
 
-Laravel model queries require every model column and intentionally have no `select` method. This package does not manufacture partially loaded models. Use a native table query and a `FromRow` result for sparse SQL projections:
+- Laravel model queries require every model column and have no `select` method.
+- Use a native table query and a `FromRow` result for sparse SQL projections:
 
 ```rust
 use laravel::db;
@@ -22,8 +23,12 @@ let users: Vec<(i64, String)> = QueryBuilder::new(db::table("users"), request)
 # });
 ```
 
-`fields[users]=id,name` requires the exact allowlist `users.id`, `users.name`. Unqualified `fields=id,name` requires `id`, `name`. The `FromRow` type must match the requested projection and order. For variable field sets, use a suitable application response mapping. `allowed_fields` alone does not redact the subject's default projection when the request omits `fields`.
+- `fields[users]=id,name` requires the exact allowlist `users.id`, `users.name`.
+- Unqualified `fields=id,name` requires `id`, `name`.
+- The `FromRow` type must match the requested projection and order. For variable field sets, use an application response mapping.
+- `allowed_fields` alone does not redact the subject's default projection when the request omits `fields`.
 
-Sparse included model fields are not supported. Map fully loaded models into an application response type when the goal is to reduce JSON output rather than SQL columns.
+- Sparse included model fields are not supported. Map fully loaded models into an application response type to reduce JSON output rather than SQL columns.
 
-Set `Config::convert_field_names_to_snake_case` to accept `fields[posts]=userId` for the native column `user_id`. Conversion happens before allowlist validation; register `posts.user_id`, not `posts.userId`. Table names stay explicit and unchanged.
+- Set `Config::convert_field_names_to_snake_case` to accept `fields[posts]=userId` for the native column `user_id`.
+- Conversion happens before allowlist validation. Register `posts.user_id`, not `posts.userId`. Table names stay unchanged.

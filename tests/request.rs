@@ -1,3 +1,5 @@
+//! Request parsing, parameter configuration and URL encoding.
+
 use proptest::prelude::*;
 use spatie_query_builder::*;
 
@@ -15,7 +17,15 @@ fn field_arrays_split_each_scalar_and_preserve_table_groups() {
 
 #[test]
 fn request_supports_body_arrays_booleans_nested_fields_and_parameter_names() {
-    let request = QueryBuilderRequest::new(json!({"where":{"active":"false","nested":{"yes":"true","zero":"0"}},"order":[12,-7,1.5,true,false,"",null,{"x":1},"name"],"fields":"id,name,posts.id,posts.comments.body"})).unwrap();
+    let request = QueryBuilderRequest::new(json!({
+        "where": {
+            "active": "false",
+            "nested": {"yes": "true", "zero": "0"}
+        },
+        "order": [12, -7, 1.5, true, false, "", null, {"x": 1}, "name"],
+        "fields": "id,name,posts.id,posts.comments.body"
+    }))
+    .unwrap();
     let mut config = Config::default();
     config.parameters.filter = Some("where".into());
     config.parameters.sort = "order".into();
@@ -52,17 +62,40 @@ fn empty_delimiters_preserve_literals_and_missing_values_stay_empty() {
     let request = QueryBuilderRequest::default();
     assert!(request.includes(&config).is_empty());
     assert!(request.fields(&config).is_empty());
-    for query in [
-        "filter[x",
-        "filter[x]bad=x",
-        "fields[999999999999999999999999999]=x",
-    ] {
-        assert!(QueryBuilderRequest::from_query(query).is_err());
-    }
+}
+
+#[test]
+fn malformed_requests_return_typed_errors() {
+    assert!(matches!(
+        QueryBuilderRequest::from_query("filter[x"),
+        Err(Error::UnclosedParameter)
+    ));
+    assert!(matches!(
+        QueryBuilderRequest::from_query("filter[x]bad=x"),
+        Err(Error::MalformedParameter)
+    ));
+    assert!(matches!(
+        QueryBuilderRequest::from_query("fields[999999999999999999999999999]=x"),
+        Err(Error::InvalidArrayIndex)
+    ));
+    assert!(matches!(
+        QueryBuilderRequest::new(json!(["name"])),
+        Err(Error::ExpectedRequestObject)
+    ));
+}
+
+#[test]
+fn query_parameters_enforce_array_and_nesting_limits() {
     assert!(QueryBuilderRequest::from_query("filter[id][10000]=1").is_ok());
-    assert!(QueryBuilderRequest::from_query("filter[id][10001]=1").is_err());
+    assert!(matches!(
+        QueryBuilderRequest::from_query("filter[id][10001]=1"),
+        Err(Error::ArrayIndexTooLarge)
+    ));
     assert!(QueryBuilderRequest::from_query(&format!("filter{}=1", "[x]".repeat(31))).is_ok());
-    assert!(QueryBuilderRequest::from_query(&format!("filter{}=1", "[x]".repeat(32))).is_err());
+    assert!(matches!(
+        QueryBuilderRequest::from_query(&format!("filter{}=1", "[x]".repeat(32))),
+        Err(Error::ParameterNestingTooDeep)
+    ));
 }
 
 proptest! {

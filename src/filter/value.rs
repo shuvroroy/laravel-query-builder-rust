@@ -1,4 +1,17 @@
-use crate::{Value, request::booleans};
+use crate::{Error, Result, Value, request::booleans};
+use laravel::db::{self, Expr};
+
+pub(super) fn expression(value: Value) -> Result<Expr> {
+    Ok(match value {
+        Value::Null => db::expr(None::<String>),
+        Value::Bool(value) => db::expr(value),
+        Value::String(value) => db::expr(value),
+        Value::Number(value) if value.is_i64() => db::expr(value.as_i64()),
+        Value::Number(value) if value.is_u64() => db::expr(value.as_u64()),
+        Value::Number(value) => db::expr(value.as_f64()),
+        _ => return Err(Error::ExpectedScalar),
+    })
+}
 
 pub(super) fn extend_ignored(ignored: &mut Vec<Value>, values: impl IntoIterator<Item = Value>) {
     for value in values {
