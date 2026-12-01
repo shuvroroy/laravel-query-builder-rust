@@ -3,15 +3,15 @@ title: Installation & setup
 weight: 4
 ---
 
-Install from Git. The package is not published to crates.io.
+Install version 0.1.0 from crates.io.
 
 ```toml
 [dependencies]
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false, features = ["database-sqlite"] }
-spatie-laravel-query-builder = { git = "https://github.com/spatie/laravel-query-builder-rust" }
+spatie-laravel-query-builder = "0.1.0"
 ```
 
-- Cargo downloads Laravel from crates.io and package-tools from its pinned Git revision.
+- Cargo downloads Laravel and package-tools from crates.io.
 - Configure the application's database connection and migrations normally.
 - Execute queries inside a Laravel HTTP request, command or `Application::scope`.
 

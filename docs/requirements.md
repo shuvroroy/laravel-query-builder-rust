@@ -8,4 +8,4 @@ weight: 3
 - A C compiler when selecting bundled SQLite.
 - Database work runs asynchronously inside Laravel's application context.
 - Tests execute against SQLite. Other database drivers are not tested by this package.
-- Install the crate from Git; it is not published to crates.io.
+- Install version 0.1.0 from crates.io.

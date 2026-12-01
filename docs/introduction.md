@@ -4,7 +4,7 @@ weight: 1
 ---
 
 - Apply JSON:API-style filters, sorts and includes to native Laravel queries.
-- Install the crate from Git; it is not published to crates.io.
+- Install [`spatie-laravel-query-builder` 0.1.0 from crates.io](https://crates.io/crates/spatie-laravel-query-builder).
 
 Start with a native model query and explicit request data:
 
