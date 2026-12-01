@@ -11,9 +11,11 @@ laravel = { package = "laravel-rust", version = "=0.1.0", default-features = fal
 spatie-laravel-query-builder = { git = "https://github.com/spatie/laravel-query-builder-rust" }
 ```
 
-No sibling framework checkout is required. Cargo downloads the real published framework. Configure its connection and migrations in the application normally. Execute queries inside a Laravel HTTP request, command or `Application::scope`.
+- Cargo downloads Laravel from crates.io and package-tools from its pinned Git revision.
+- Configure the application's database connection and migrations normally.
+- Execute queries inside a Laravel HTTP request, command or `Application::scope`.
 
-Package settings are caller-owned. Pass `.config(config)` to the builder; no service provider is necessary:
+Package settings are caller-owned. Pass `.config(config)` to each builder:
 
 ```rust
 use spatie_query_builder::{Config, Parameters};
@@ -26,25 +28,31 @@ let config = Config {
 # assert_eq!(config.parameters.sort, "order");
 ```
 
-The defaults use `filter`, `sort`, `include`, `fields`, and `append`, with a comma delimiter. Setting `parameters.filter` to `None` reads top-level filter parameters. `filter_value_splitting_enabled` controls splitting for filters only. The three `disable_invalid_*_query_exception` flags ignore unknown filters, sorts or includes without allowing access to them. Fields always require an exact allowlist.
+- Parameter names default to `filter`, `sort`, `include`, `fields`, and `append`, with a comma delimiter.
+- Set `parameters.filter` to `None` to read top-level filter parameters.
+- `filter_value_splitting_enabled` controls splitting for filters only.
+- The three `disable_invalid_*_query_exception` flags ignore unknown filters, sorts or includes without granting access to them. Fields always require an exact allowlist.
 
 ## Typed application configuration
 
-Store the settings in Laravel's typed configuration when multiple handlers share them:
+Register the package-tools provider when multiple handlers share environment-backed settings:
 
 ```rust
 use laravel::Application;
-use spatie_query_builder::Config;
+use spatie_query_builder::{Config, service_provider};
 
 let app = Application::configure()
-    .with_config(|config, env| {
-        config.set(Config::from_env(env));
+    .with_providers(|providers| {
+        providers.add(service_provider());
     })
     .create();
 # assert_eq!(app.config().section::<Config>().delimiter, ",");
 ```
 
-Read `laravel::config().section::<Config>().clone()` inside an application context and pass it to `.config(...)`. A handler can also take a native `laravel::config::Section<Config>` argument. Query builders never read global configuration implicitly. Application code can override any environment-derived field before storing it or before querying.
+- Read `laravel::config().section::<Config>().clone()` inside an application context and pass it to `.config(...)`. A handler can also take a native `laravel::config::Section<Config>` argument.
+- Application `with_config` callbacks run after provider defaults and can replace or adjust the typed section.
+- Query builders never read global configuration implicitly. The provider is optional when you pass settings directly.
+- No installation command or generated configuration file is required.
 
 `Config::from_env` reads these variables through Laravel's environment reader:
 
@@ -56,4 +64,5 @@ Read `laravel::config().section::<Config>().clone()` inside an application conte
 
 Invalid boolean values in application configuration fail startup through Laravel's normal environment validation. Set `parameters.filter = None` in code when filters should use top-level parameters.
 
-The Cargo package name is `spatie-laravel-query-builder`; the library name remains `spatie_query_builder`. The package enables the framework's database API without selecting a driver. The application must enable `database-sqlite`, `database-mysql`, or `database-postgres` on its Laravel dependency.
+- The Cargo package name is `spatie-laravel-query-builder`; Rust imports use `spatie_query_builder`.
+- The package enables the framework's database API without selecting a driver. Enable `database-sqlite`, `database-mysql`, or `database-postgres` on the application's Laravel dependency.

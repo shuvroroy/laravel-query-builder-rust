@@ -3,11 +3,12 @@ use crate::{
     Result, sort::DefaultSort,
 };
 use laravel::{model::Model, pagination::Paginator};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, fmt};
 
 type Projection<M> = fn(Builder<M>, Vec<String>) -> Builder<M>;
 
 /// Applies request allowlists to a native Laravel query, retaining its connection and clauses.
+#[must_use]
 pub struct QueryBuilder<M = ()> {
     subject: Builder<M>,
     request: QueryBuilderRequest,
@@ -18,6 +19,18 @@ pub struct QueryBuilder<M = ()> {
     includes: Vec<AllowedInclude<M>>,
     fields: Vec<String>,
     projection: Option<Projection<M>>,
+}
+
+impl<M> fmt::Debug for QueryBuilder<M> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("QueryBuilder")
+            .field("config", &self.config)
+            .field("filters", &self.filters)
+            .field("sorts", &self.sorts)
+            .field("includes", &self.includes)
+            .field("fields", &self.fields)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<M> Clone for QueryBuilder<M> {
@@ -37,6 +50,7 @@ impl<M> Clone for QueryBuilder<M> {
 }
 
 impl<M: 'static> QueryBuilder<M> {
+    /// Configure a native query using explicit request data and default settings.
     pub fn new(subject: Builder<M>, request: QueryBuilderRequest) -> Self {
         Self {
             subject,
@@ -51,11 +65,13 @@ impl<M: 'static> QueryBuilder<M> {
         }
     }
 
+    /// Replace the caller-owned request settings.
     pub fn config(mut self, config: Config) -> Self {
         self.config = config;
         self
     }
 
+    /// Replace the filter allowlist. Independent filters combine with AND.
     pub fn allowed_filters(
         mut self,
         filters: impl IntoIterator<Item = impl Into<AllowedFilter<M>>>,
@@ -64,6 +80,7 @@ impl<M: 'static> QueryBuilder<M> {
         self
     }
 
+    /// Replace the sort allowlist. Request order determines sort precedence.
     pub fn allowed_sorts(
         mut self,
         sorts: impl IntoIterator<Item = impl Into<AllowedSort<M>>>,
@@ -84,6 +101,7 @@ impl<M: 'static> QueryBuilder<M> {
         self
     }
 
+    /// Replace the include allowlist. Only exactly matching names invoke callbacks.
     pub fn allowed_includes(
         mut self,
         includes: impl IntoIterator<Item = AllowedInclude<M>>,
@@ -93,20 +111,15 @@ impl<M: 'static> QueryBuilder<M> {
     }
 
     /// Validate all request names before invoking any application callbacks.
+    ///
+    /// Returns a native query without executing it. Repeated calls rebuild from
+    /// the original subject and invoke callbacks again.
+    ///
+    /// # Errors
+    /// Returns errors for unknown names, invalid filter values or failed callbacks.
     pub fn build(&self) -> Result<Builder<M>> {
         let filters = self.request.filters(&self.config);
         let requested_sorts = self.request.sorts(&self.config);
-        let sorts: Vec<_> = if requested_sorts.is_empty() {
-            self.default_sorts
-                .iter()
-                .filter_map(|sort| match sort {
-                    DefaultSort::Allowed(name) => Some(name.as_str()),
-                    DefaultSort::Custom(_) => None,
-                })
-                .collect()
-        } else {
-            requested_sorts.iter().map(String::as_str).collect()
-        };
         let includes = self.request.includes(&self.config);
         let fields = self.request.fields(&self.config);
         validate(
@@ -115,12 +128,7 @@ impl<M: 'static> QueryBuilder<M> {
             self.filters.iter().map(|f| f.name.as_str()),
             self.config.disable_invalid_filter_query_exception,
         )?;
-        validate(
-            "sorts",
-            sorts.iter().map(|s| s.trim_start_matches('-')),
-            self.sorts.iter().map(|s| s.name.as_str()),
-            self.config.disable_invalid_sort_query_exception,
-        )?;
+        let sorts = self.resolve_sorts(&requested_sorts)?;
         validate(
             "includes",
             includes.iter().map(String::as_str),
@@ -145,11 +153,6 @@ impl<M: 'static> QueryBuilder<M> {
             self.fields.iter().map(String::as_str),
             false,
         )?;
-        if !fields.is_empty() && self.projection.is_none() {
-            return Err(Error::InvalidQuery(
-                "sparse fields require a db::table query, not a model query".into(),
-            ));
-        }
 
         let mut query = self.subject.clone();
         for filter in &self.filters {
@@ -157,29 +160,6 @@ impl<M: 'static> QueryBuilder<M> {
                 query = filter.apply(query, value, &self.config)?;
             }
         }
-        let sorts: Vec<_> = if requested_sorts.is_empty() {
-            self.default_sorts
-                .iter()
-                .filter_map(|sort| match sort {
-                    DefaultSort::Allowed(name) => self
-                        .sorts
-                        .iter()
-                        .find(|sort| sort.name == name.trim_start_matches('-'))
-                        .map(|sort| (sort, name.starts_with('-'))),
-                    DefaultSort::Custom(sort) => Some((sort, sort.descending)),
-                })
-                .collect()
-        } else {
-            sorts
-                .iter()
-                .filter_map(|name| {
-                    self.sorts
-                        .iter()
-                        .find(|sort| sort.name == name.trim_start_matches('-'))
-                        .map(|sort| (sort, name.starts_with('-')))
-                })
-                .collect()
-        };
         if !sorts.is_empty() {
             query = query.unordered();
         }
@@ -199,20 +179,77 @@ impl<M: 'static> QueryBuilder<M> {
         Ok(query)
     }
 
+    fn resolve_sorts<'a>(
+        &'a self,
+        requested: &[String],
+    ) -> Result<Vec<(&'a AllowedSort<M>, bool)>> {
+        let names: Vec<_> = if requested.is_empty() {
+            self.default_sorts
+                .iter()
+                .filter_map(|sort| match sort {
+                    DefaultSort::Allowed(name) => Some(name.as_str()),
+                    DefaultSort::Custom(_) => None,
+                })
+                .collect()
+        } else {
+            requested.iter().map(String::as_str).collect()
+        };
+        validate(
+            "sorts",
+            names.iter().map(|name| name.trim_start_matches('-')),
+            self.sorts.iter().map(|sort| sort.name.as_str()),
+            self.config.disable_invalid_sort_query_exception,
+        )?;
+        let find = |name: &str| {
+            self.sorts
+                .iter()
+                .find(|sort| sort.name == name.trim_start_matches('-'))
+                .map(|sort| (sort, name.starts_with('-')))
+        };
+        Ok(if requested.is_empty() {
+            self.default_sorts
+                .iter()
+                .filter_map(|sort| match sort {
+                    DefaultSort::Allowed(name) => find(name),
+                    DefaultSort::Custom(sort) => Some((sort, sort.descending)),
+                })
+                .collect()
+        } else {
+            names.into_iter().filter_map(find).collect()
+        })
+    }
+
+    /// Count rows after applying the request.
+    ///
+    /// # Errors
+    /// Returns validation, callback or database errors.
     pub async fn count(&self) -> Result<u64> {
         Ok(self.build()?.count().await?)
     }
 }
 
 impl<M: Model> QueryBuilder<M> {
+    /// Fetch all matching models with their requested relationships.
+    ///
+    /// # Errors
+    /// Returns validation, callback or database errors.
     pub async fn get(&self) -> Result<Vec<M>> {
         Ok(self.build()?.get().await?)
     }
 
+    /// Fetch the first matching model, or `None` when no rows match.
+    ///
+    /// # Errors
+    /// Returns validation, callback or database errors.
     pub async fn first(&self) -> Result<Option<M>> {
         Ok(self.build()?.first().await?)
     }
 
+    /// Fetch a one-based page and its total count using Laravel's paginator.
+    ///
+    /// # Errors
+    /// Returns [`Error::InvalidPagination`] for zero values or an overflowing
+    /// offset, or propagates validation, callback and database errors.
     pub async fn paginate(&self, per_page: u64, page: u64) -> Result<Paginator<M>> {
         check_page(per_page, page)?;
         Ok(self.build()?.paginate(per_page).page(page).await?)
@@ -221,6 +258,9 @@ impl<M: Model> QueryBuilder<M> {
 
 impl QueryBuilder {
     /// Laravel deliberately permits projection only for table queries, not model queries.
+    ///
+    /// Replace the field allowlist. With no requested fields the native projection
+    /// stays unchanged; this method does not redact results on its own.
     pub fn allowed_fields(mut self, fields: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.fields = fields.into_iter().map(Into::into).collect();
         self.projection = Some(|query, fields| query.select(fields));
@@ -230,9 +270,7 @@ impl QueryBuilder {
 
 fn check_page(per_page: u64, page: u64) -> Result<()> {
     if per_page == 0 || page == 0 || (page - 1).checked_mul(per_page).is_none() {
-        return Err(Error::InvalidQuery(
-            "page and per_page must be positive and their offset must fit u64".into(),
-        ));
+        return Err(Error::InvalidPagination);
     }
     Ok(())
 }

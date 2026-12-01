@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Replace string-only query and filter validation errors with matchable `Error` variants.
+- Add an optional package-tools `service_provider()` for environment-backed typed settings.
+- Document all public APIs, flag discarded fluent builders, and add callback-safe `Debug` implementations.
+- Reduce scalar-value copies, separate sort resolution, and discover guide doctests recursively.
+- Enforce public documentation and selected pedantic Clippy checks alongside warnings-as-errors.
 - Rename the Cargo package to `spatie-laravel-query-builder`, retaining `spatie_query_builder` imports and `publish = false`.
 - Preserve callback list/object structure while recursively removing ignored values; accumulate repeated ignore calls and normalize boolean strings consistently.
 - Skip empty and malformed text-list members instead of broadening searches.

@@ -3,7 +3,8 @@ title: Introduction
 weight: 1
 ---
 
-Apply JSON:API-style filters, sorts and includes to native Laravel queries. Install the crate from Git; it is not published to crates.io.
+- Apply JSON:API-style filters, sorts and includes to native Laravel queries.
+- Install the crate from Git; it is not published to crates.io.
 
 Start with a native model query and explicit request data:
 
@@ -24,6 +25,7 @@ let users = QueryBuilder::new(User::query(), request)
 # });
 ```
 
-In an HTTP handler, replace `from_query` with `QueryBuilderRequest::from_request(&request)`, using Laravel's real `http::Request`. The URL query remains separate from JSON/form body input.
+- In an HTTP handler, replace `from_query` with `QueryBuilderRequest::from_request(&request)`, using Laravel's `http::Request`. The URL query remains separate from JSON/form body input.
 
-Laravel owns SQL, model hydration, relations and pagination. `build()` returns a native query for further operations. Begin with [installation](installation-setup.md), then read about [filtering](features/filtering.md), [sorting](features/sorting.md), [relationships](features/including-relationships.md), and [fields](features/selecting-fields.md).
+- Laravel owns SQL, model hydration, relations and pagination. `build()` returns a native query for further operations.
+- Begin with [installation](installation-setup.md), then read about [filtering](features/filtering.md), [sorting](features/sorting.md), [relationships](features/including-relationships.md), and [fields](features/selecting-fields.md).

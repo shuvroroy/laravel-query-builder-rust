@@ -1,3 +1,5 @@
+//! Native relationship filters, includes and aggregates.
+
 mod common;
 use common::*;
 use laravel::model::Relation;
@@ -9,9 +11,7 @@ async fn native_relationship_filters_correlate_without_duplicate_parents() {
         .scope(async || {
             let users = query("filter[posts.title]=Rust")
                 .allowed_filters([AllowedFilter::callback("posts.title", |query, value| {
-                    let title = value
-                        .as_str()
-                        .ok_or_else(|| Error::InvalidFilterValue(value.to_string()))?;
+                    let title = value.as_str().ok_or(Error::ExpectedText)?;
                     Ok(query.has_where(User::posts, Post::title.eq(title)))
                 })])
                 .get()

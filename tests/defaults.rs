@@ -1,3 +1,5 @@
+//! Trusted sort defaults and optional filter defaults.
+
 mod common;
 
 use common::*;

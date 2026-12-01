@@ -1,3 +1,5 @@
+//! Native application configuration and caller-owned models.
+
 mod common;
 
 use common::*;
@@ -13,8 +15,10 @@ fn configured_app() -> Application {
         .with_env("QUERY_BUILDER_FILTER_PARAMETER", "where")
         .with_env("QUERY_BUILDER_SORT_PARAMETER", "order")
         .with_env("QUERY_BUILDER_CONVERT_FIELD_NAMES_TO_SNAKE_CASE", "true")
-        .with_config(|config, env| {
-            config.set(Config::from_env(env));
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+        .with_config(|config, _| {
             config
                 .database
                 .add_connection("reporting", ConnectionConfig::new("sqlite::memory:"));
@@ -84,10 +88,30 @@ fn invalid_environment_configuration_fails_native_startup() {
             "QUERY_BUILDER_FILTER_VALUE_SPLITTING_ENABLED",
             "not-a-boolean",
         )]))
-        .with_config(|config, env| {
-            config.set(Config::from_env(env));
+        .with_providers(|providers| {
+            providers.add(service_provider());
         })
         .create();
+}
+
+#[laravel::test]
+fn application_configuration_overrides_provider_defaults() {
+    let app = Application::configure()
+        .replace_env(laravel::config::Env::from_iter([(
+            "QUERY_BUILDER_DELIMITER",
+            "|",
+        )]))
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+        .with_config(|config, _| {
+            let settings = config.section_mut::<Config>();
+            assert_eq!(settings.delimiter, "|");
+            settings.delimiter = ";".into();
+        })
+        .create();
+
+    assert_eq!(app.config().section::<Config>().delimiter, ";");
 }
 
 #[laravel::test(app = common::app)]
@@ -113,7 +137,7 @@ async fn converted_fields_are_allowlisted_before_native_projection() {
 }
 
 #[model(table = "accounts", connection = "reporting")]
-pub struct CustomAccount {
+struct CustomAccount {
     pub id: i64,
     pub label: String,
 }

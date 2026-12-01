@@ -1,7 +1,55 @@
+//! Public filter normalization, ignored values and grouped conditions.
+
 mod common;
 
 use common::*;
 use spatie_query_builder::*;
+
+#[laravel::test(app = common::app)]
+async fn operator_filters_compare_both_sides_of_a_boundary() {
+    for (operator, value, expected) in [
+        (FilterOperator::Equal, "40", vec![1]),
+        (FilterOperator::NotEqual, "40", vec![2, 3, 4, 5]),
+        (FilterOperator::LessThan, "40", vec![4, 5]),
+        (FilterOperator::GreaterThan, "40", vec![2, 3]),
+        (FilterOperator::LessThanOrEqual, "40", vec![1, 4, 5]),
+        (FilterOperator::GreaterThanOrEqual, "40", vec![1, 2, 3]),
+        (FilterOperator::Dynamic, "=40", vec![1]),
+        (FilterOperator::Dynamic, "<>40", vec![2, 3, 4, 5]),
+        (FilterOperator::Dynamic, "<=40", vec![1, 4, 5]),
+        (FilterOperator::Dynamic, ">=40", vec![1, 2, 3]),
+    ] {
+        let users = query(&format!("filter[score]={value}&sort=id"))
+            .allowed_filters([AllowedFilter::operator("score", operator)])
+            .allowed_sorts(["id"])
+            .get()
+            .await
+            .unwrap();
+
+        assert_eq!(ids(&users), expected, "{operator:?}: {value}");
+    }
+}
+
+#[laravel::test(app = common::app)]
+fn invalid_filter_values_return_typed_errors() {
+    let request =
+        QueryBuilderRequest::new(json!({"filter": {"name": {"nested": "Jane"}}})).unwrap();
+    let result = QueryBuilder::new(User::query(), request)
+        .allowed_filters([AllowedFilter::exact("name")])
+        .build();
+    assert!(matches!(result, Err(Error::ExpectedScalar)));
+
+    let result = query("filter[name]=")
+        .allowed_filters([AllowedFilter::partial("name", User::name).nullable()])
+        .build();
+    assert!(matches!(result, Err(Error::ExpectedText)));
+
+    let request = QueryBuilderRequest::new(json!({"filter": {"score": 40}})).unwrap();
+    let result = QueryBuilder::new(User::query(), request)
+        .allowed_filters([AllowedFilter::operator("score", FilterOperator::Dynamic)])
+        .build();
+    assert!(matches!(result, Err(Error::InvalidDynamicOperator)));
+}
 
 // Cases adapted from FilterTest.php at spatie/laravel-query-builder@3070dfc.
 #[laravel::test(app = common::app)]

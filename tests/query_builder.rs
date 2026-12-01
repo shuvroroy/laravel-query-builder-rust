@@ -1,3 +1,5 @@
+//! Query allowlists, native retrieval and HTTP request handling.
+
 mod common;
 use common::*;
 use laravel::{db, testing::MakesHttpRequests};
@@ -190,7 +192,7 @@ async fn operator_lists_preserve_and_or_boundaries() {
                 ])
                 .get()
                 .await;
-            assert!(matches!(result, Err(Error::InvalidFilterValue(_))));
+            assert!(matches!(result, Err(Error::OrderedNullComparison)));
         })
         .await;
 }
@@ -303,7 +305,7 @@ async fn pagination_counts_filtered_rows_and_preserves_order_and_relations() {
             for (size, page) in [(0, 1), (1, 0), (u64::MAX, 3)] {
                 assert!(matches!(
                     builder.paginate(size, page).await,
-                    Err(Error::InvalidQuery(_))
+                    Err(Error::InvalidPagination)
                 ));
             }
         })
@@ -371,10 +373,23 @@ async fn ignored_unknown_names_do_not_grant_access_or_lose_valid_filters() {
 
 #[tokio::test]
 async fn callback_errors_and_database_errors_are_propagated() {
-    app().scope(async || {
-        let result = query("filter[scope]=x").allowed_filters([AllowedFilter::callback("scope", |_, _| Err(Error::InvalidFilterValue("scope failed".into())))]).get().await;
-        assert!(matches!(result, Err(Error::InvalidFilterValue(message)) if message == "scope failed"));
-        let result = query("sort=broken").allowed_sorts([AllowedSort::field("broken").internal_name("users.missing")]).get().await;
-        assert!(matches!(result, Err(Error::Framework(_))));
-    }).await;
+    app()
+        .scope(async || {
+            let result = query("filter[scope]=x")
+                .allowed_filters([AllowedFilter::callback("scope", |query, value| {
+                    let score: i64 = serde_json::from_value(value.clone())?;
+                    Ok(query.filter(User::score.eq(score)))
+                })])
+                .get()
+                .await;
+            assert!(matches!(result, Err(Error::Json(error)) if error.is_data()));
+
+            let error = query("sort=broken")
+                .allowed_sorts([AllowedSort::field("broken").internal_name("users.missing")])
+                .get()
+                .await
+                .unwrap_err();
+            assert!(matches!(error, Error::Framework(error) if error.chain().next().is_some()));
+        })
+        .await;
 }
